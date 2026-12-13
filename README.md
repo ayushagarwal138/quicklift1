@@ -1,141 +1,54 @@
-# 🚖 QuickLift - Full Stack Ride Sharing Platform
+# QuickLift
 
-![Java](https://img.shields.io/badge/Java-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)
-![Spring Boot](https://img.shields.io/badge/Spring_Boot-6DB33F?style=for-the-badge&logo=spring-boot&logoColor=white)
-![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
-![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-316192?style=for-the-badge&logo=postgresql&logoColor=white)
+QuickLift is a full-stack ride-booking demo. A rider chooses pickup and destination points, gets a distance-based fare and requests an online driver. The driver can accept or decline. Both sides can follow trip updates and exchange messages.
 
-> A scalable, real-time ride-sharing application built with a **Microservices-ready architecture** using **Spring Boot** and **React**.
+**React 18 · Java 21 · Spring Boot 3.5 · PostgreSQL · STOMP over SockJS**
 
-## 📖 Overview
-QuickLift is a comprehensive mobility solution designed to simulate real-world ride-hailing scenarios. It features distinct interfaces for **Riders, Drivers, and Administrators**, utilizing **JWT authentication** for security and **WebSockets** for real-time ride status updates.
+[Run locally](docs/SETUP_GUIDE.md) · [Project guide](docs/PROJECT_DOCUMENTATION.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API_REFERENCE.md) · [Database](docs/DATABASE_DESIGN.md) · [Deployment](docs/DEPLOYMENT.md)
 
-The project demonstrates proficiency in building **RESTful APIs**, handling **complex state management** on the frontend, and managing relational data with **Hibernate/JPA**.
+## What you can try
 
----
+| Role | Workflow |
+| --- | --- |
+| Rider | Select points on a Leaflet map, choose a vehicle and driver, follow status, chat, simulate a payment and rate a completed ride. |
+| Driver | Change availability, respond to requests, start and complete trips, review history and completed fares. |
+| Administrator | Inspect users, drivers and trips, review monthly trip counts and perform supported deletions. |
 
-## 📸 Screenshots
-| User Dashboard | Driver Dashboard |
-|:---:|:---:|
-| <img src="https://drive.google.com/uc?export=view&id=1yAJ0IuMcAEmGRL5y0ZHHOu3ZmH4eALgO" alt="User Dashboard" width="400"/> | <img src="https://drive.google.com/uc?export=view&id=1wCDWZfk6run2-zwvVsA8-ojyg2BjdlB-" alt="Driver Dashboard" width="400"/> |
+The server runs as one application. HTTP handles booking and driver selection. WebSocket messages deliver updates to subscribed clients. There is no automatic nearest-driver dispatch, continuous driver GPS feed or payment gateway. Use fictional data.
 
-| Login Page | Admin Analytics |
-|:---:|:---:|
-| <img src="https://drive.google.com/uc?export=view&id=11ZcSpMvH357F3ug8xxNfZsIVB3irLpg-" alt="Payment" width="400"/> | <img src="https://drive.google.com/uc?export=view&id=1FOajuEZgbQ9YSltB4jivtK_Sp0JT0T2S" alt="Admin" width="400"/> |
+## Run locally
 
----
+Use JDK 21 and Node.js 22.12+ or 24. Open two terminals from the repository root.
 
-## 🛠️ Tech Stack
-
-### Backend (Java Ecosystem)
-* **Framework:** Spring Boot 3.x
-* **Language:** Java 21
-* **Database:** PostgreSQL via Spring Data JPA
-* **Security:** Spring Security + JWT (Stateless Authentication)
-* **Real-time:** WebSocket (STOMP) for driver-user pairing
-* **Build Tool:** Maven
-
-### Frontend (Client Side)
-* **Library:** React.js (Vite)
-* **Styling:** Tailwind CSS + Lucide Icons
-* **State Management:** Context API (simulating Redux patterns)
-* **HTTP Client:** Axios
-
----
-
-## 🚀 Key Features
-
-### 👤 For Users (Riders)
-* **Real-time Booking:** Instant ride requests broadcasted to nearby drivers using WebSockets.
-* **Flexible Payments:** Supports simulated Card, UPI, and Cash workflows.
-* **Trip History:** Persistent storage of past rides with fare breakdowns and status tracking.
-
-### 🚗 For Drivers
-* **Interactive Dashboard:** A "Hot-switch" side panel to toggle between Active Trips, Requests, and Earnings.
-* **Request Management:** Real-time Accept/Reject functionality with optimistic UI updates.
-* **Earnings Tracker:** Visualized summary of daily and total revenue.
-
-### 🛡️ For Admins
-* **User Management:** Full CRUD capabilities for Users and Drivers.
-* **System Health:** Analytics on total trips, active users, and platform revenue.
-
----
-
-## ⚡ Getting Started
-
-### Prerequisites
-* **Java:** JDK 21+
-* **Node.js:** v16+
-* **Database:** PostgreSQL (Ensure service is running)
-
-### 1. Backend Setup
-The backend runs on port `8080` by default.
-
-1. **Configure Database:**
-   
-   Update `src/main/resources/application.properties` with your credentials:
-   ```properties
-   spring.datasource.url=jdbc:postgresql://localhost:5432/quicklift_db
-   spring.datasource.username=your_username
-   spring.datasource.password=your_password
-
-2. **Run Application (Backend)**
-
-   ```bash
-    cd backend
-    # Run using Maven Wrapper (No install needed)
-    ./mvnw spring-boot:run
-   
-### 2. Frontend Setup
-The frontend runs on port `5173` by default.
-
-   ```bash
-    cd frontend
-    # Install dependencies
-    npm install
-
-    # Create environment file
-    echo "VITE_API_BASE_URL=http://localhost:8080" > .env
-    echo "VITE_WS_BASE_URL=ws://localhost:8080/ws" >> .env
-
-    # Start the dev server
-    npm run dev
+```sh
+cd backend
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
 ```
----
 
-## 📂 Project Structure
-
-   ```bash
-     quicklift/
-├── backend/
-│   ├── src/main/java/com/quicklift/
-│   │   ├── config/       # Security (JWT) & WebSocket Config
-│   │   ├── controller/   # REST Controllers & API Endpoints
-│   │   ├── model/        # JPA Entities & DTOs
-│   │   ├── service/      # Business Logic & Transaction Management
-│   │   └── repository/   # Data Access Layer (Spring Data JPA)
-│   └── pom.xml
-├── frontend/
-│   ├── src/
-│   │   ├── components/   # Reusable UI Components (Cards, Modals)
-│   │   ├── pages/        # Dashboard Views & Route Pages
-│   │   ├── context/      # AuthContext & SocketContext
-│   │   └── assets/       # Images & Static Files
-│   └── package.json
-└── README.md
+```sh
+cd frontend
+npm ci
+npm run dev
 ```
----
-## 🔮 Future Improvements
-* [ ] Integration with Google Maps API for live location tracking.
 
-* [ ] Microservices decomposition (separate Auth, Trip, and Payment services).
+Open [localhost:5173](http://localhost:5173). The dev profile uses an in-memory H2 database that resets on shutdown. For persistent data see [PostgreSQL and Compose](docs/DEPLOYMENT.md).
 
-* [ ] Docker support for containerized deployment (Dockerfile & Compose).
+Use separate browser profiles for the rider and driver. Register a driver with a sedan, switch online, then request that sedan from the rider account. Open **Requests** as the driver to accept. Complete the ride to unlock simulated checkout.
 
-* [ ] JUnit 5 Testing coverage for critical business logic.
----
-## 👨‍💻 Author
+## Screenshots
 
-### Ayush Agarwal Java Full Stack Developer.
-[LinkedIn](https://www.linkedin.com/in/ayush-agarwal-50668927b/) | [Portfolio](https://portfolio-alpha-puce-1o6qxo19x8.vercel.app/)
+These original screenshots show an earlier interface. The admin chart, sample figures, marketing copy and login labels may differ from the current build. They do not establish usage or revenue.
+
+| Rider dashboard | Driver dashboard |
+| --- | --- |
+| [![Rider dashboard](docs/screenshots/rider.png)](https://drive.google.com/uc?export=view&id=1yAJ0IuMcAEmGRL5y0ZHHOu3ZmH4eALgO) | [![Driver dashboard](docs/screenshots/driver.png)](https://drive.google.com/uc?export=view&id=1wCDWZfk6run2-zwvVsA8-ojyg2BjdlB-) |
+| **Login** | **Admin dashboard** |
+| [![Login form](docs/screenshots/login.png)](https://drive.google.com/uc?export=view&id=11ZcSpMvH357F3ug8xxNfZsIVB3irLpg-) | [![Admin dashboard](docs/screenshots/admin.png)](https://drive.google.com/uc?export=view&id=1FOajuEZgbQ9YSltB4jivtK_Sp0JT0T2S) |
+
+## Verify a change
+
+Run `./mvnw clean package` in `backend`. Run `npm ci`, `npm run lint` and `npm run build` in `frontend`. See the [verification checklist](docs/SETUP_GUIDE.md#verification) for browser and API checks.
+
+## Author
+
+Ayush Agarwal · [LinkedIn](https://www.linkedin.com/in/ayushagarwal5/) · [Portfolio](https://ayush-agarwal.vercel.app/)
