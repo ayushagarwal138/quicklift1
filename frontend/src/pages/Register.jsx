@@ -149,7 +149,7 @@ const Register = () => {
             <span className="text-brand-300">journey today.</span>
           </h1>
           <p className="text-lg text-brand-200/80 max-w-md">
-            Join thousands of riders and drivers on the most trusted ride-sharing platform.
+            Choose a driver, follow trip updates and try a simulated payment.
           </p>
         </div>
       </div>

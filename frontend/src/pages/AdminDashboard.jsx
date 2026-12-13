@@ -55,24 +55,24 @@ const AdminDashboard = () => {
   const [selectedUserIds, setSelectedUserIds] = useState([]);
   const [selectedDriverIds, setSelectedDriverIds] = useState([]);
 
+  const fetchStats = async () => {
+    setIsLoading(true);
+    try {
+      const [users, drivers, trips] = await Promise.all([
+        adminAPI.getAllUsers(),
+        adminAPI.getAllDrivers(),
+        adminAPI.getAllTrips(),
+      ]);
+      setUsers(users);
+      setDrivers(drivers);
+      setTrips(trips);
+    } catch (err) {
+      error('Failed to fetch admin statistics.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
   useEffect(() => {
-    const fetchStats = async () => {
-      setIsLoading(true);
-      try {
-        const [users, drivers, trips] = await Promise.all([
-          adminAPI.getAllUsers(),
-          adminAPI.getAllDrivers(),
-          adminAPI.getAllTrips(),
-        ]);
-        setUsers(users);
-        setDrivers(drivers);
-        setTrips(trips);
-      } catch (err) {
-        error('Failed to fetch admin statistics.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
     fetchStats();
   }, [error]);
 
@@ -81,9 +81,9 @@ const AdminDashboard = () => {
   const totalTrips = trips.length;
   const completedTrips = trips.filter(t => t.status === 'COMPLETED').length;
   const activeDrivers = drivers.filter(d => d.status === 'ONLINE').length;
-  const totalRevenue = trips.reduce((sum, t) => sum + (t.fare || 0), 0);
+  const totalRevenue = trips.filter(t => t.paid && t.status === 'COMPLETED').reduce((sum, t) => sum + (t.fare || 0), 0);
 
-  const recentTrips = trips.slice(-10).reverse();
+  const recentTrips = [...trips].sort((a, b) => b.requestedAt.localeCompare(a.requestedAt)).slice(0, 10);
 
   const toggleUser = (id) => setSelectedUserIds((prev) => prev.includes(id) ? prev.filter(uid => uid !== id) : [...prev, id]);
   const selectAllUsers = () => { if (selectedUserIds.length === users.length) setSelectedUserIds([]); else setSelectedUserIds(users.map(u => u.id)); };
@@ -95,28 +95,32 @@ const AdminDashboard = () => {
     if (!window.confirm('Delete selected users permanently?')) return;
     let successCount = 0;
     for (const id of selectedUserIds) { try { await adminAPI.deleteUser(id); successCount++; } catch {} }
-    setUsers(users.filter(u => !selectedUserIds.includes(u.id)));
+    await fetchStats();
+    if (successCount < selectedUserIds.length) error('Some deletions failed. Check linked records.');
     setSelectedUserIds([]);
     if (successCount > 0) success(`Deleted ${successCount} user(s)`);
   };
 
   const handleBulkDeleteDrivers = async () => {
     if (selectedDriverIds.length === 0) return error('No drivers selected.');
-    if (!window.confirm('Delete selected drivers permanently?')) return;
+    if (!window.confirm('Delete selected drivers and their user accounts permanently?')) return;
     let successCount = 0;
     for (const id of selectedDriverIds) { try { await adminAPI.deleteDriver(id); successCount++; } catch {} }
-    setDrivers(drivers.filter(d => !selectedDriverIds.includes(d.id)));
+    await fetchStats();
+    if (successCount < selectedDriverIds.length) error('Some deletions failed. Check linked records.');
     setSelectedDriverIds([]);
     if (successCount > 0) success(`Deleted ${successCount} driver(s)`);
   };
 
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-  const chartData = months.map((month, i) => ({
-    month,
-    users: Math.round(totalUsers * (0.5 + 0.1 * i)),
-    drivers: Math.round(totalDrivers * (0.5 + 0.12 * i)),
-    revenue: Math.round(totalRevenue * (0.5 + 0.15 * i)),
-  }));
+  const counts = {};
+  for (const trip of trips) {
+    const month = trip.requestedAt?.slice(0, 7);
+    if (!month) continue;
+    counts[month] ??= { month, requests: 0, completed: 0 };
+    counts[month].requests++;
+    if (trip.status === 'COMPLETED') counts[month].completed++;
+  }
+  const chartData = Object.keys(counts).sort().map(month => counts[month]);
 
   const getStatusBadge = (status) => {
     switch (status) {
@@ -173,13 +177,13 @@ const AdminDashboard = () => {
           <StatCard title="Drivers" value={totalDrivers} icon={<Car className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />} color="bg-emerald-50 dark:bg-emerald-900/20" />
           <StatCard title="Trips" value={totalTrips} icon={<Map className="w-5 h-5 text-purple-600 dark:text-purple-400" />} color="bg-purple-50 dark:bg-purple-900/20" />
           <StatCard title="Completed" value={completedTrips} icon={<CheckCircle className="w-5 h-5 text-teal-600 dark:text-teal-400" />} color="bg-teal-50 dark:bg-teal-900/20" />
-          <StatCard title="Active" value={activeDrivers} icon={<UserCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" />} color="bg-amber-50 dark:bg-amber-900/20" />
-          <StatCard title="Revenue" value={`₹${totalRevenue.toLocaleString()}`} icon={<TrendingUp className="w-5 h-5 text-pink-600 dark:text-pink-400" />} color="bg-pink-50 dark:bg-pink-900/20" />
+          <StatCard title="Online drivers" value={activeDrivers} icon={<UserCheck className="w-5 h-5 text-amber-600 dark:text-amber-400" />} color="bg-amber-50 dark:bg-amber-900/20" />
+          <StatCard title="Simulated payments" value={`₹${totalRevenue.toLocaleString()}`} icon={<TrendingUp className="w-5 h-5 text-pink-600 dark:text-pink-400" />} color="bg-pink-50 dark:bg-pink-900/20" />
         </div>
 
         {/* Chart */}
         <div className="card p-6 mb-8">
-          <h2 className="section-title mb-6">Platform Trends</h2>
+          <h2 className="section-title mb-6">Trips by request month</h2>
           <ResponsiveContainer width="100%" height={300}>
             <LineChart data={chartData} margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="currentColor" className="text-surface-200 dark:text-surface-700" />
@@ -187,9 +191,8 @@ const AdminDashboard = () => {
               <YAxis tick={{ fill: '#64748b', fontSize: 12 }} />
               <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)', backgroundColor: 'white' }} />
               <Legend />
-              <Line type="monotone" dataKey="users" stroke="#3366ff" name="Users" strokeWidth={2} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="drivers" stroke="#10b981" name="Drivers" strokeWidth={2} dot={{ r: 4 }} />
-              <Line type="monotone" dataKey="revenue" stroke="#f59e0b" name="Revenue" strokeWidth={2} dot={{ r: 4 }} />
+              <Line type="monotone" dataKey="requests" stroke="#3366ff" name="Requested" strokeWidth={2} dot={{ r: 4 }} />
+              <Line type="monotone" dataKey="completed" stroke="#10b981" name="Completed" strokeWidth={2} dot={{ r: 4 }} />
             </LineChart>
           </ResponsiveContainer>
         </div>

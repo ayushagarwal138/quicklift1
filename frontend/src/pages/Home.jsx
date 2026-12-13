@@ -3,22 +3,16 @@ import { Link } from 'react-router-dom';
 import { MapPin, Navigation, Clock, Shield, Star, ArrowRight, Zap } from 'lucide-react';
 
 const features = [
-  { icon: Zap, title: 'Lightning Fast', desc: 'Book a ride in seconds with our optimized booking system' },
-  { icon: MapPin, title: 'Live Tracking', desc: "Know exactly where your driver is with real-time GPS tracking" },
-  { icon: Shield, title: 'Secure & Safe', desc: 'All drivers are verified. Your safety is our top priority' },
-  { icon: Clock, title: '24/7 Service', desc: 'Available round the clock, whenever and wherever you need' },
+  { icon: Zap, title: 'Plan a ride', desc: 'Select two points on the map to get a fare estimate.' },
+  { icon: MapPin, title: 'Trip status', desc: 'Follow the request as your driver accepts, starts and completes the trip.' },
+  { icon: Shield, title: 'Ride ratings', desc: 'Rate a completed trip and leave a review.' },
+  { icon: Clock, title: 'Simulated payments', desc: 'Try cash, card or UPI without moving money.' },
 ];
 
 const steps = [
-  { num: '01', title: 'Enter Location', desc: 'Set your pickup and drop-off points' },
-  { num: '02', title: 'Choose Vehicle', desc: 'Select from our wide range of cars' },
-  { num: '03', title: 'Enjoy the Ride', desc: 'Sit back and relax as we drive you' },
-];
-
-const testimonials = [
-  { name: 'Sarah Jenkins', role: 'Daily Commuter', content: 'QuickLift completely changed my daily commute. Always on time, clean cars, and professional drivers.', rating: 5 },
-  { name: 'Michael Chen', role: 'Business Traveler', content: 'The best ride-sharing app I have used. The live tracking is incredibly accurate and the premium rides are top-notch.', rating: 5 },
-  { name: 'Priya Sharma', role: 'Student', content: 'Affordable, safe, and reliable. Customer support is also very responsive whenever I had a query.', rating: 4 },
+  { num: '01', title: 'Choose locations', desc: 'Set your pickup and destination.' },
+  { num: '02', title: 'Vehicle types', desc: 'Select a sedan, SUV, luxury car, motorcycle or van.' },
+  { num: '03', title: 'Request a driver', desc: 'Choose an online driver for your vehicle type' },
 ];
 
 const Home = () => {
@@ -57,7 +51,7 @@ const Home = () => {
             <div className="lg:col-span-6 text-center lg:text-left mb-10 sm:mb-14 lg:mb-0">
               <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-300 text-sm font-semibold mb-6 animate-fade-in-down border border-brand-200/50 dark:border-brand-700/50">
                 <span className="flex h-2 w-2 rounded-full bg-brand-500"></span>
-                Now available in your city
+                Ride booking demo
               </div>
               <h1 className="text-3xl sm:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-surface-900 dark:text-white tracking-tight leading-[1.12] mb-5 sm:mb-6 animate-fade-in-up" style={{ animationDelay: '100ms' }}>
                 Your journey,<br />
@@ -66,7 +60,7 @@ const Home = () => {
                 </span>
               </h1>
               <p className="text-base sm:text-xl text-surface-600 dark:text-surface-400 mb-8 sm:mb-10 max-w-2xl mx-auto lg:mx-0 animate-fade-in-up leading-relaxed" style={{ animationDelay: '200ms' }}>
-                Experience the next generation of ride-sharing. Fast pickups, premium vehicles, and professional drivers at your fingertips.
+                Choose a driver, follow trip updates and try a simulated payment.
               </p>
               <div className="flex flex-col sm:flex-row items-center gap-4 justify-center lg:justify-start animate-fade-in-up" style={{ animationDelay: '300ms' }}>
                 <Link to="/book" className="btn-primary w-full sm:w-auto group text-base sm:text-lg px-6 sm:px-8 sm:py-4">
@@ -95,8 +89,8 @@ const Home = () => {
                       <Shield className="w-5 h-5 sm:w-6 sm:h-6 text-emerald-600 dark:text-emerald-400" />
                     </div>
                     <div>
-                      <p className="text-xs sm:text-sm font-bold text-surface-900 dark:text-white">100% Secure</p>
-                      <p className="text-[10px] sm:text-xs text-surface-500 dark:text-surface-400">Verified drivers</p>
+                      <p className="text-xs sm:text-sm font-bold text-surface-900 dark:text-white">Role-based access</p>
+                      <p className="text-[10px] sm:text-xs text-surface-500 dark:text-surface-400">Rider and driver views</p>
                     </div>
                   </div>
                 </div>
@@ -107,32 +101,13 @@ const Home = () => {
                       <Star className="w-5 h-5 sm:w-6 sm:h-6 text-brand-600 dark:text-brand-400" />
                     </div>
                     <div>
-                      <p className="text-xs sm:text-sm font-bold text-surface-900 dark:text-white">4.9/5 Rating</p>
-                      <p className="text-[10px] sm:text-xs text-surface-500 dark:text-surface-400">10k+ reviews</p>
+                      <p className="text-xs sm:text-sm font-bold text-surface-900 dark:text-white">Rate a trip</p>
+                      <p className="text-[10px] sm:text-xs text-surface-500 dark:text-surface-400">One to five stars</p>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Stats Section */}
-      <div className="border-y border-surface-200 dark:border-surface-800 bg-white dark:bg-surface-900">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-5 sm:gap-8 text-center">
-            {[
-              { label: 'Active Users', value: '500K+' },
-              { label: 'Cities Covered', value: '120+' },
-              { label: 'Completed Rides', value: '2M+' },
-              { label: 'App Rating', value: '4.9/5' }
-            ].map((stat, i) => (
-              <div key={i}>
-                <p className="text-2xl sm:text-4xl font-extrabold text-surface-900 dark:text-white mb-1">{stat.value}</p>
-                <p className="text-xs sm:text-sm font-medium text-surface-500 dark:text-surface-400 uppercase tracking-wide">{stat.label}</p>
-              </div>
-            ))}
           </div>
         </div>
       </div>
@@ -170,7 +145,7 @@ const Home = () => {
             <div>
               <h2 className="text-brand-600 dark:text-brand-400 font-semibold tracking-wide uppercase text-sm mb-3">How It Works</h2>
               <h3 className="text-3xl sm:text-4xl font-bold text-surface-900 dark:text-white mb-6">Book a ride in 3 easy steps</h3>
-              <p className="text-lg text-surface-600 dark:text-surface-400 mb-10">Our streamlined booking process gets you on the road faster than ever. No complicated forms or hidden fees.</p>
+              <p className="text-lg text-surface-600 dark:text-surface-400 mb-10">Use two accounts to follow a request from pickup to payment.</p>
               
               <div className="space-y-8">
                 {steps.map((step, i) => (
@@ -201,40 +176,13 @@ const Home = () => {
         </div>
       </div>
 
-      {/* Testimonials */}
-      <div className="py-16 sm:py-24 bg-surface-50 dark:bg-surface-950 border-t border-surface-200 dark:border-surface-800">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
-            <h2 className="text-3xl sm:text-4xl font-bold text-surface-900 dark:text-white mb-4">Loved by thousands</h2>
-            <p className="text-lg text-surface-600 dark:text-surface-400">Don't just take our word for it. Here's what our users have to say.</p>
-          </div>
-          
-          <div className="grid md:grid-cols-3 gap-8">
-            {testimonials.map((t, i) => (
-              <div key={i} className="card p-8 bg-white dark:bg-surface-900">
-                <div className="flex gap-1 mb-6">
-                  {[...Array(t.rating)].map((_, j) => (
-                    <Star key={j} className="w-5 h-5 fill-amber-400 text-amber-400" />
-                  ))}
-                </div>
-                <p className="text-surface-700 dark:text-surface-300 mb-6 italic">"{t.content}"</p>
-                <div>
-                  <p className="font-bold text-surface-900 dark:text-white">{t.name}</p>
-                  <p className="text-sm text-surface-500 dark:text-surface-400">{t.role}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
       {/* CTA Section */}
       <div className="relative py-16 sm:py-24 overflow-hidden">
         <div className="absolute inset-0 bg-brand-900" />
         <div className="absolute inset-0 bg-hero-pattern opacity-10" />
         <div className="relative max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-3xl sm:text-5xl font-bold text-white mb-6">Ready to hit the road?</h2>
-          <p className="text-xl text-brand-100 mb-10 max-w-2xl mx-auto">Join thousands of riders who have already upgraded their daily commute.</p>
+          <p className="text-xl text-brand-100 mb-10 max-w-2xl mx-auto">Explore both sides of a simulated trip.</p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link to="/book" className="btn px-8 py-4 bg-white text-brand-900 hover:bg-surface-50 shadow-xl rounded-xl font-bold text-lg transition-transform hover:-translate-y-1">
               Book a Ride Now
@@ -253,12 +201,8 @@ const Home = () => {
             <img src="/QuickLift_logo(1).png" alt="QuickLift" className="w-8 h-8 rounded-lg grayscale opacity-70" />
             <span className="text-xl font-bold text-surface-300">QuickLift</span>
           </div>
-          <p className="text-surface-500 text-sm">© {new Date().getFullYear()} QuickLift Inc. All rights reserved.</p>
-          <div className="flex gap-6 text-sm font-medium text-surface-400">
-            <a href="#" className="hover:text-white transition-colors">Privacy</a>
-            <a href="#" className="hover:text-white transition-colors">Terms</a>
-            <a href="#" className="hover:text-white transition-colors">Help</a>
-          </div>
+          <p className="text-surface-500 text-sm">© {new Date().getFullYear()} QuickLift</p>
+
         </div>
       </footer>
     </div>

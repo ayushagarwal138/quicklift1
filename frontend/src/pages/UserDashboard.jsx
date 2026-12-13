@@ -5,12 +5,12 @@ import UserHeader from '../components/Header';
 import { useAuth } from '../context/AuthContext';
 
 const features = [
-  { icon: Zap, title: 'Instant Booking', desc: 'Book your ride in seconds with our streamlined booking process', color: 'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400' },
-  { icon: MapPin, title: 'Real-time Tracking', desc: "Track your driver's location in real-time for peace of mind", color: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' },
-  { icon: Star, title: 'Rated Drivers', desc: 'All our drivers are verified and highly rated by customers', color: 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400' },
-  { icon: Shield, title: 'Safe & Secure', desc: 'Your safety is our priority with secure payment and ride tracking', color: 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400' },
-  { icon: Phone, title: '24/7 Support', desc: 'Round-the-clock customer support for any assistance you need', color: 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400' },
-  { icon: Truck, title: 'Multiple Vehicles', desc: 'Choose from sedan, SUV, luxury, or motorcycle based on your needs', color: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400' },
+  { icon: Zap, title: 'Plan a ride', desc: 'Select two points on the map to get a fare estimate.', color: 'bg-brand-50 dark:bg-brand-900/20 text-brand-600 dark:text-brand-400' },
+  { icon: MapPin, title: 'Trip status', desc: 'Follow the request as your driver accepts, starts and completes the trip.', color: 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-600 dark:text-emerald-400' },
+  { icon: Star, title: 'Ride ratings', desc: 'Rate a completed trip and leave a review.', color: 'bg-amber-50 dark:bg-amber-900/20 text-amber-600 dark:text-amber-400' },
+  { icon: Shield, title: 'Simulated payments', desc: 'Try cash, card or UPI without moving money.', color: 'bg-purple-50 dark:bg-purple-900/20 text-purple-600 dark:text-purple-400' },
+  { icon: Phone, title: 'Trip chat', desc: 'Exchange messages with your driver.', color: 'bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400' },
+  { icon: Truck, title: 'Vehicle types', desc: 'Select a sedan, SUV, luxury car, motorcycle or van.', color: 'bg-indigo-50 dark:bg-indigo-900/20 text-indigo-600 dark:text-indigo-400' },
 ];
 
 const UserDashboard = () => {
@@ -33,7 +33,7 @@ const UserDashboard = () => {
               <span className="text-gradient from-brand-600 to-indigo-600 dark:from-brand-400 dark:to-indigo-400">Instantly</span>
             </h1>
             <p className="text-lg text-surface-600 dark:text-surface-400 mb-10 max-w-2xl mx-auto">
-              Experience seamless taxi booking with real-time tracking, secure payments, and professional drivers. Your journey starts with just one tap.
+              Choose a driver, follow trip updates and try a simulated payment.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link to="/book" className="btn-primary btn-lg group">

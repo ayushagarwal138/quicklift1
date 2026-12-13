@@ -69,7 +69,7 @@ const Login = () => {
             <span className="text-brand-300">one tap away.</span>
           </h1>
           <p className="text-lg text-brand-200/80 max-w-md">
-            Book rides instantly with real-time tracking, secure payments, and professional drivers.
+            Choose a driver, follow trip updates and try a simulated payment.
           </p>
         </div>
       </div>

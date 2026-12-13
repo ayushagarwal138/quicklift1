@@ -23,12 +23,12 @@ const Settings = () => {
 
     const handleToggle = (key) => {
         setNotifications(prev => ({ ...prev, [key]: !prev[key] }));
-        success('Preferences updated');
+        success('Preview only. Changes reset when you leave.');
     };
 
     const sections = [
         {
-            title: 'Notifications',
+            title: 'Notifications (preview only)',
             icon: Bell,
             items: [
                 { id: 'push', label: 'Push Notifications', desc: 'Receive real-time updates about your rides on your device' },
@@ -53,11 +53,11 @@ const Settings = () => {
             )
         },
         {
-            title: 'Security',
+            title: 'Security (unavailable)',
             icon: Shield,
             content: (
                 <div className="space-y-3">
-                    <button className="w-full flex items-center justify-between p-4 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors">
+                    <button disabled className="w-full flex items-center justify-between p-4 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors">
                         <div className="flex items-center gap-3">
                             <Key className="w-5 h-5 text-surface-400" />
                             <div className="text-left">
@@ -67,7 +67,7 @@ const Settings = () => {
                         </div>
                         <span className="text-surface-400">→</span>
                     </button>
-                    <button className="w-full flex items-center justify-between p-4 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors">
+                    <button disabled className="w-full flex items-center justify-between p-4 rounded-xl border border-surface-200 dark:border-surface-700 bg-white dark:bg-surface-800 hover:bg-surface-50 dark:hover:bg-surface-700/50 transition-colors">
                         <div className="flex items-center gap-3">
                             <Smartphone className="w-5 h-5 text-surface-400" />
                             <div className="text-left">
@@ -81,13 +81,13 @@ const Settings = () => {
             )
         },
         {
-            title: 'Danger Zone',
+            title: 'Account deletion (unavailable)',
             icon: Trash2,
             content: (
                 <div className="p-4 rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50/50 dark:bg-red-900/10">
                     <h4 className="font-semibold text-red-700 dark:text-red-400 mb-1">Delete Account</h4>
                     <p className="text-sm text-red-600/80 dark:text-red-300/80 mb-4">Once you delete your account, there is no going back. Please be certain.</p>
-                    <button className="btn px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition-colors">
+                    <button disabled className="btn px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition-colors">
                         Delete Account
                     </button>
                 </div>
