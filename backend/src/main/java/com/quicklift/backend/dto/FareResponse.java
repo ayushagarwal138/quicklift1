@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 
 public class FareResponse {
     private BigDecimal estimatedFare;
-    private String currency = "USD"; // Or your desired currency
+    private String currency = "INR";
     private Double distance; // in kilometers
 
     public FareResponse(BigDecimal estimatedFare, Double distance) {

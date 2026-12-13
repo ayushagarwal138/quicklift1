@@ -33,7 +33,7 @@ const tabs = [
 const DriverDashboard = () => {
     const { success, error, info } = useToast();
     const { user } = useAuth();
-    const [driverStatus, setDriverStatus] = useState('ONLINE');
+    const [driverStatus, setDriverStatus] = useState('OFFLINE');
     const [pendingTrips, setPendingTrips] = useState([]);
     const [activeTrip, setActiveTrip] = useState(null);
     const [pastTrips, setPastTrips] = useState([]);
@@ -57,6 +57,7 @@ const DriverDashboard = () => {
                 driverAPI.getMyTrips(),
                 driverAPI.getSummary(),
             ]);
+            setDriverStatus(summary.status);
             if (activeTripData && Object.keys(activeTripData).length > 0) {
                 setActiveTrip(activeTripData);
             } else {
@@ -273,7 +274,7 @@ const DriverDashboard = () => {
                         <div className="flex items-center gap-4">
                             <h1 className="page-title">Dashboard</h1>
                             <button
-                                onClick={handleStatusToggle}
+                                onClick={handleStatusToggle} disabled={isLoading || !!activeTrip}
                                 className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 ${
                                     driverStatus === 'ONLINE'
                                         ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900/30'
@@ -387,7 +388,7 @@ const DriverDashboard = () => {
                                             <div className="flex-1 min-h-[250px] rounded-xl overflow-hidden">
                                                 <MapContainer center={[activeTrip.pickupLatitude, activeTrip.pickupLongitude]} zoom={13} style={{ height: '100%', width: '100%', minHeight: '250px' }}>
                                                     <MapResizer watch={`${selectedSection}-${activeTrip.status}`} />
-                                                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                                                    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
                                                     <Marker position={[activeTrip.pickupLatitude, activeTrip.pickupLongitude]} icon={driverIcon}>
                                                         <Popup>Pickup: {activeTrip.pickupLocation}</Popup>
                                                     </Marker>
@@ -487,7 +488,7 @@ const DriverDashboard = () => {
                                     <div className="flex-1 min-h-[300px] rounded-xl overflow-hidden">
                                         <MapContainer center={[activeTrip.pickupLatitude, activeTrip.pickupLongitude]} zoom={13} style={{ height: '100%', width: '100%', minHeight: '300px' }}>
                                             <MapResizer watch={`${selectedSection}-${activeTrip.status}-detail`} />
-                                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                                            <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
                                             <Marker position={[activeTrip.pickupLatitude, activeTrip.pickupLongitude]} icon={driverIcon}>
                                                 <Popup>Pickup: {activeTrip.pickupLocation}</Popup>
                                             </Marker>

@@ -63,6 +63,7 @@ public class Trip {
     @DecimalMin("0.0")
     private BigDecimal fare;
 
+    @Column(length = 500)
     private String notes;
 
     private LocalDateTime requestedAt;
@@ -72,6 +73,7 @@ public class Trip {
     private LocalDateTime cancelledAt;
 
     private BigDecimal rating;
+    @Column(length = 1024)
     private String review;
 
     @Deprecated

@@ -45,10 +45,10 @@ const TripTracking = () => {
       try {
         const tripData = await tripsAPI.getTripById(tripId);
         setTrip(tripData);
-        if (tripData.driver) {
+        if (tripData.driver?.currentLatitude != null && tripData.driver?.currentLongitude != null) {
            setDriverLocation({ 
-               lat: tripData.driver.currentLatitude || tripData.pickupLatitude,
-               lng: tripData.driver.currentLongitude || tripData.pickupLongitude
+               lat: tripData.driver.currentLatitude,
+               lng: tripData.driver.currentLongitude
             });
         }
         setIsLoading(false);
@@ -191,7 +191,7 @@ const TripTracking = () => {
               <div className="card overflow-hidden h-[320px] sm:h-[400px]">
                 <MapContainer bounds={bounds} style={{ height: '100%', width: '100%' }} boundsOptions={{ padding: [50, 50] }}>
                     <MapResizer watch={`${trip.status}-${driverLocation?.lat || ''}-${driverLocation?.lng || ''}`} />
-                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                    <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
                     <Marker position={pickupPosition}><Popup>Pickup: {trip.pickupLocation}</Popup></Marker>
                     <Marker position={destinationPosition}><Popup>Destination: {trip.destination}</Popup></Marker>
                     {driverPosition && <Marker position={driverPosition} icon={driverIcon}><Popup>Your driver</Popup></Marker>}

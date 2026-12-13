@@ -16,7 +16,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -47,73 +46,55 @@ public class DriverController {
     private User getAuthenticatedUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return userService.findByUsername(authentication.getName())
-            .orElseThrow(() -> new RuntimeException("Authenticated user not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Authenticated user not found"));
     }
 
     @GetMapping("/available-trips")
     public ResponseEntity<List<TripResponse>> getAvailableTrips() {
         User user = getAuthenticatedUser();
         Driver driver = driverRepository.findByUserId(user.getId())
-            .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
-        List<Trip> availableTrips = tripService.findByStatus(TripStatus.REQUESTED).stream()
-            .filter(trip -> trip.getDriver() == null || trip.getDriver().getId().equals(driver.getId()))
-            .collect(Collectors.toList());
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
+        List<Trip> availableTrips = tripService.findByDriverIdAndStatus(driver.getId(), TripStatus.REQUESTED);
         return ResponseEntity.ok(availableTrips.stream().map(TripResponse::from).toList());
     }
 
     @PostMapping("/trips/{tripId}/accept")
     public ResponseEntity<?> acceptTrip(@PathVariable Long tripId) {
-        try {
-            User user = getAuthenticatedUser();
-            Driver driver = driverRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
-            return ResponseEntity.ok(TripResponse.from(tripService.acceptTrip(tripId, driver.getId())));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        User user = getAuthenticatedUser();
+        Driver driver = driverRepository.findByUserId(user.getId())
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
+        return ResponseEntity.ok(TripResponse.from(tripService.acceptTrip(tripId, driver.getId())));
     }
 
     @PostMapping("/trips/{tripId}/start")
     public ResponseEntity<?> startTrip(@PathVariable Long tripId) {
-         try {
-            User user = getAuthenticatedUser();
-            Driver driver = driverRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
-            Trip trip = tripService.findById(tripId).orElseThrow(() -> new RuntimeException("Trip not found"));
-            if (trip.getDriver() == null || !trip.getDriver().getId().equals(driver.getId())) {
-                throw new org.springframework.security.access.AccessDeniedException("Driver is not assigned to this trip");
-            }
-            return ResponseEntity.ok(TripResponse.from(tripService.startTrip(tripId)));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+        User user = getAuthenticatedUser();
+        Driver driver = driverRepository.findByUserId(user.getId())
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
+        Trip trip = tripService.findById(tripId).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        if (trip.getDriver() == null || !trip.getDriver().getId().equals(driver.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Driver is not assigned to this trip");
         }
+        return ResponseEntity.ok(TripResponse.from(tripService.startTrip(tripId)));
     }
 
     @PostMapping("/trips/{tripId}/complete")
     public ResponseEntity<?> completeTrip(@PathVariable Long tripId, @RequestParam BigDecimal finalFare) {
-        try {
-            User user = getAuthenticatedUser();
-            Driver driver = driverRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
-            Trip trip = tripService.findById(tripId).orElseThrow(() -> new RuntimeException("Trip not found"));
-            if (trip.getDriver() == null || !trip.getDriver().getId().equals(driver.getId())) {
-                throw new org.springframework.security.access.AccessDeniedException("Driver is not assigned to this trip");
-            }
-            return ResponseEntity.ok(TripResponse.from(tripService.completeTrip(tripId, finalFare)));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+        User user = getAuthenticatedUser();
+        Driver driver = driverRepository.findByUserId(user.getId())
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
+        Trip trip = tripService.findById(tripId).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        if (trip.getDriver() == null || !trip.getDriver().getId().equals(driver.getId())) {
+            throw new org.springframework.security.access.AccessDeniedException("Driver is not assigned to this trip");
         }
+        return ResponseEntity.ok(TripResponse.from(tripService.completeTrip(tripId, finalFare)));
     }
 
     @GetMapping("/my-active-trip")
     public ResponseEntity<?> getMyActiveTrip() {
         User user = getAuthenticatedUser();
         Driver driver = driverRepository.findByUserId(user.getId())
-            .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
         List<TripStatus> activeStatuses = List.of(TripStatus.ACCEPTED, TripStatus.STARTED);
         Optional<Trip> activeTrip = tripService.findByDriverId(driver.getId())
             .stream()
@@ -126,7 +107,7 @@ public class DriverController {
     public ResponseEntity<?> getMyTrips() {
         User user = getAuthenticatedUser();
         Driver driver = driverRepository.findByUserId(user.getId())
-            .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
         return ResponseEntity.ok(tripService.findByDriverId(driver.getId()).stream().map(TripResponse::from).toList());
     }
 
@@ -134,7 +115,11 @@ public class DriverController {
     public ResponseEntity<?> setDriverStatus(@RequestParam DriverStatus status) {
         User user = getAuthenticatedUser();
         Driver driver = driverRepository.findByUserId(user.getId())
-            .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
+        if ((status != DriverStatus.ONLINE && status != DriverStatus.OFFLINE)
+            || driver.getStatus() == DriverStatus.BUSY || driver.getStatus() == DriverStatus.ON_TRIP) {
+            throw new IllegalStateException("Cannot override trip status");
+        }
         driver.setStatus(status);
         driverRepository.save(driver);
         return ResponseEntity.ok(DriverResponse.from(driver));
@@ -142,14 +127,10 @@ public class DriverController {
 
     @PostMapping("/trips/{tripId}/reject")
     public ResponseEntity<?> rejectTrip(@PathVariable Long tripId) {
-        try {
-            User user = getAuthenticatedUser();
-            Driver driver = driverRepository.findByUserId(user.getId())
-                .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
-            return ResponseEntity.ok(TripResponse.from(tripService.rejectTrip(tripId, driver.getId())));
-        } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        User user = getAuthenticatedUser();
+        Driver driver = driverRepository.findByUserId(user.getId())
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
+        return ResponseEntity.ok(TripResponse.from(tripService.rejectTrip(tripId, driver.getId())));
     }
 
     @GetMapping({"/online", "/available"})
@@ -161,9 +142,12 @@ public class DriverController {
     public ResponseEntity<?> getDriverSummary() {
         User user = getAuthenticatedUser();
         Driver driver = driverRepository.findByUserId(user.getId())
-            .orElseThrow(() -> new RuntimeException("Driver profile not found for the authenticated user."));
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found for the authenticated user."));
         
-        Object[] aggregate = (Object[]) tripRepository.getDriverSummaryAggregate(driver.getId());
+        Object[] aggregate = tripRepository.getDriverSummaryAggregate(driver.getId());
+        if (aggregate != null && aggregate.length == 1 && aggregate[0] instanceof Object[] row) {
+            aggregate = row;
+        }
         
         BigDecimal earnings = BigDecimal.ZERO;
         BigDecimal rating = BigDecimal.ZERO;
@@ -200,17 +184,9 @@ public class DriverController {
             }
         }
 
-        // Fallback: if aggregate pendingRequests is zero, count directly
-        if (pendingRequests == 0) {
-            long directCount = tripRepository.findByStatus(TripStatus.REQUESTED).stream()
-                .filter(t -> t.getDriver() == null || t.getDriver().getId().equals(driver.getId()))
-                .count();
-            if (directCount > 0) {
-                pendingRequests = directCount;
-            }
-        }
-
-        return ResponseEntity.ok(new DriverSummaryResponse(earnings, rating, activeTrips, pendingRequests, historyTrips));
+        var response = new DriverSummaryResponse(earnings, rating, activeTrips, pendingRequests, historyTrips);
+        response.setStatus(driver.getStatus().name());
+        return ResponseEntity.ok(response);
     }
 
     private static BigDecimal toBigDecimal(Object value) {

@@ -59,51 +59,39 @@ public class TripController {
 
     @PostMapping("/estimate")
     public ResponseEntity<?> estimateFare(@Valid @RequestBody TripRequest tripRequest) {
-        try {
-            double distance = fareService.calculateDistance(
-                tripRequest.getPickupLatitude().doubleValue(),
-                tripRequest.getPickupLongitude().doubleValue(),
-                tripRequest.getDestinationLatitude().doubleValue(),
-                tripRequest.getDestinationLongitude().doubleValue()
-            );
-            BigDecimal estimatedFare = fareService.calculateFare(tripRequest);
-            return ResponseEntity.ok(new FareResponse(estimatedFare, distance));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.internalServerError().body("An error occurred while estimating the fare.");
-        }
+        double distance = fareService.calculateDistance(
+            tripRequest.getPickupLatitude().doubleValue(),
+            tripRequest.getPickupLongitude().doubleValue(),
+            tripRequest.getDestinationLatitude().doubleValue(),
+            tripRequest.getDestinationLongitude().doubleValue()
+        );
+        BigDecimal estimatedFare = fareService.calculateFare(tripRequest);
+        return ResponseEntity.ok(new FareResponse(estimatedFare, distance));
     }
 
     @PostMapping({"", "/book"})
     public ResponseEntity<?> bookTrip(@Valid @RequestBody TripRequest tripRequest) {
-        try {
-            Optional<User> user = userService.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
-            if (user.isEmpty()) {
-                return ResponseEntity.badRequest().body("User not found");
-            }
-            BigDecimal fare = fareService.calculateFare(tripRequest);
-
-            Trip trip = new Trip();
-            trip.setUser(user.get());
-            trip.setPickupLocation(tripRequest.getPickupLocation());
-            trip.setDestination(tripRequest.getDestination());
-            trip.setRequestedVehicleType(tripRequest.getVehicleType());
-            trip.setPickupLatitude(tripRequest.getPickupLatitude());
-            trip.setPickupLongitude(tripRequest.getPickupLongitude());
-            trip.setDestinationLatitude(tripRequest.getDestinationLatitude());
-            trip.setDestinationLongitude(tripRequest.getDestinationLongitude());
-            trip.setNotes(tripRequest.getNotes());
-            trip.setFare(fare);
-            trip.setPaymentMethod(tripRequest.getPaymentMethod());
-
-            Trip createdTrip = tripService.createTrip(trip);
-            return ResponseEntity.ok(TripResponse.from(createdTrip));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+        Optional<User> user = userService.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
+        if (user.isEmpty()) {
+            return ResponseEntity.badRequest().body("User not found");
         }
+        BigDecimal fare = fareService.calculateFare(tripRequest);
+
+        Trip trip = new Trip();
+        trip.setUser(user.get());
+        trip.setPickupLocation(tripRequest.getPickupLocation());
+        trip.setDestination(tripRequest.getDestination());
+        trip.setRequestedVehicleType(tripRequest.getVehicleType());
+        trip.setPickupLatitude(tripRequest.getPickupLatitude());
+        trip.setPickupLongitude(tripRequest.getPickupLongitude());
+        trip.setDestinationLatitude(tripRequest.getDestinationLatitude());
+        trip.setDestinationLongitude(tripRequest.getDestinationLongitude());
+        trip.setNotes(tripRequest.getNotes());
+        trip.setFare(fare);
+        trip.setPaymentMethod(tripRequest.getPaymentMethod());
+
+        Trip createdTrip = tripService.createTrip(trip);
+        return ResponseEntity.ok(TripResponse.from(createdTrip));
     }
 
     @GetMapping("/my-trips")
@@ -124,7 +112,7 @@ public class TripController {
 
     @GetMapping("/{id}/messages")
     public ResponseEntity<?> getTripChatMessages(@PathVariable Long id) {
-        Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         requireTripViewAccess(trip, currentUser());
         return ResponseEntity.ok(tripMessageService.findByTrip(id, currentUser()).stream()
             .map(TripMessageResponse::from)
@@ -133,30 +121,18 @@ public class TripController {
 
     @PostMapping("/{id}/cancel")
     public ResponseEntity<?> cancelTrip(@PathVariable Long id) {
-        try {
-            Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
-            requireTripCancelAccess(trip, currentUser());
-            return ResponseEntity.ok(TripResponse.from(tripService.cancelTrip(id)));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        requireTripCancelAccess(trip, currentUser());
+        return ResponseEntity.ok(TripResponse.from(tripService.cancelTrip(id)));
     }
 
     @PostMapping({"/{id}/rate", "/{id}/rating"})
     public ResponseEntity<?> rateTrip(@PathVariable Long id,
                                       @RequestParam BigDecimal rating,
                                       @RequestParam(required = false) String review) {
-        try {
-            Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
-            requireTripOwnerAccess(trip, currentUser());
-            return ResponseEntity.ok(TripResponse.from(tripService.rateTrip(id, rating, review)));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        requireTripOwnerAccess(trip, currentUser());
+        return ResponseEntity.ok(TripResponse.from(tripService.rateTrip(id, rating, review)));
     }
 
     @GetMapping("/status/{status}")
@@ -172,63 +148,39 @@ public class TripController {
     }
 
     @PostMapping("/request-to-driver")
-    public ResponseEntity<?> requestToDriver(@RequestBody TripRequest tripRequest, @RequestParam Long driverId) {
-        try {
-            Optional<User> user = userService.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
-            if (user.isEmpty()) {
-                return ResponseEntity.badRequest().body("User not found");
-            }
-            Trip trip = tripService.createTripForDriver(tripRequest, user.get(), driverId);
-            return ResponseEntity.ok(TripResponse.from(trip));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
+    public ResponseEntity<?> requestToDriver(@Valid @RequestBody TripRequest tripRequest, @RequestParam Long driverId) {
+        Optional<User> user = userService.findByUsername(SecurityContextHolder.getContext().getAuthentication().getName());
+        if (user.isEmpty()) {
+            return ResponseEntity.badRequest().body("User not found");
         }
+        Trip trip = tripService.createTripForDriver(tripRequest, user.get(), driverId);
+        return ResponseEntity.ok(TripResponse.from(trip));
     }
 
     @PostMapping("/{id}/request-driver")
     public ResponseEntity<?> requestExistingTripToDriver(@PathVariable Long id, @RequestParam Long driverId) {
-        try {
-            Trip trip = tripService.requestExistingTripToDriver(id, driverId, currentUser());
-            return ResponseEntity.ok(TripResponse.from(trip));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        Trip trip = tripService.requestExistingTripToDriver(id, driverId, currentUser());
+        return ResponseEntity.ok(TripResponse.from(trip));
     }
 
     @PatchMapping("/{id}/pay")
     public ResponseEntity<?> payForTrip(@PathVariable Long id) {
-        try {
-            Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
-            requireTripOwnerAccess(trip, currentUser());
-            PaymentRequest request = new PaymentRequest();
-            request.setTripId(id);
-            request.setMethod(trip.getPaymentMethod() == null ? "CASH" : trip.getPaymentMethod());
-            paymentService.createSimulatedPayment(request, currentUser());
-            Trip paidTrip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
-            return ResponseEntity.ok(TripResponse.from(paidTrip));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        requireTripOwnerAccess(trip, currentUser());
+        PaymentRequest request = new PaymentRequest();
+        request.setTripId(id);
+        request.setMethod(trip.getPaymentMethod() == null ? "CASH" : trip.getPaymentMethod());
+        paymentService.createSimulatedPayment(request, currentUser());
+        Trip paidTrip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        return ResponseEntity.ok(TripResponse.from(paidTrip));
     }
 
     @PatchMapping("/{id}/payment-method")
     public ResponseEntity<?> updatePaymentMethod(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        try {
-            Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
-            requireTripOwnerAccess(trip, currentUser());
-            Trip updatedTrip = tripService.updatePaymentMethod(id, body.get("paymentMethod"));
-            return ResponseEntity.ok(TripResponse.from(updatedTrip));
-        } catch (org.springframework.security.access.AccessDeniedException e) {
-            throw e;
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
+        requireTripOwnerAccess(trip, currentUser());
+        Trip updatedTrip = tripService.updatePaymentMethod(id, body.get("paymentMethod"));
+        return ResponseEntity.ok(TripResponse.from(updatedTrip));
     }
 
     @PostMapping("/{id}/accept")
@@ -241,7 +193,7 @@ public class TripController {
     @PostMapping("/{id}/start")
     @PreAuthorize("hasRole('DRIVER')")
     public ResponseEntity<?> startTrip(@PathVariable Long id) {
-        Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         requireAssignedDriverAccess(trip, currentDriver());
         return ResponseEntity.ok(TripResponse.from(tripService.startTrip(id)));
     }
@@ -249,7 +201,7 @@ public class TripController {
     @PostMapping("/{id}/complete")
     @PreAuthorize("hasRole('DRIVER')")
     public ResponseEntity<?> completeTrip(@PathVariable Long id, @RequestParam BigDecimal finalFare) {
-        Trip trip = tripService.findById(id).orElseThrow(() -> new RuntimeException("Trip not found"));
+        Trip trip = tripService.findById(id).orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         requireAssignedDriverAccess(trip, currentDriver());
         return ResponseEntity.ok(TripResponse.from(tripService.completeTrip(id, finalFare)));
     }
@@ -257,13 +209,13 @@ public class TripController {
     private User currentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         return userService.findByUsername(authentication.getName())
-            .orElseThrow(() -> new RuntimeException("User not found"));
+            .orElseThrow(() -> new IllegalArgumentException("User not found"));
     }
 
     private Driver currentDriver() {
         User user = currentUser();
         return driverRepository.findByUserId(user.getId())
-            .orElseThrow(() -> new RuntimeException("Driver profile not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Driver profile not found"));
     }
 
     private void requireTripViewAccess(Trip trip, User user) {

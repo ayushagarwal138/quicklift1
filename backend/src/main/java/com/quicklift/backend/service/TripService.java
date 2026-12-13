@@ -30,6 +30,9 @@ public class TripService {
     private TripRepository tripRepository;
 
     @Autowired
+    private FareService fareService;
+
+    @Autowired
     private DriverRepository driverRepository;
 
     @Autowired
@@ -38,8 +41,15 @@ public class TripService {
     @Autowired
     private NotificationService notificationService;
 
+    private void requirePositiveFare(Trip trip) {
+        if (trip.getFare() == null || trip.getFare().signum() <= 0) {
+            throw new IllegalArgumentException("Choose distinct locations with a positive fare");
+        }
+    }
+
     @Transactional
     public Trip createTrip(Trip trip) {
+        requirePositiveFare(trip);
         trip.setStatus(TripStatus.REQUESTED);
         trip.setRequestedAt(LocalDateTime.now());
         if (trip.getPaymentMethod() != null) {
@@ -75,15 +85,18 @@ public class TripService {
     @Transactional
     public Trip acceptTrip(Long tripId, Long driverId) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         Driver driver = driverRepository.findById(driverId)
-            .orElseThrow(() -> new RuntimeException("Driver not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Driver not found"));
 
         if (trip.getStatus() != TripStatus.REQUESTED) {
             throw new IllegalStateException("Trip is not available for acceptance");
         }
-        if (trip.getDriver() != null && !trip.getDriver().getId().equals(driverId)) {
-            throw new IllegalStateException("Trip is assigned to another driver");
+        if (trip.getDriver() == null || !trip.getDriver().getId().equals(driverId)) {
+            throw new IllegalStateException("Trip was not requested from this driver");
+        }
+        if (driver.getVehicleType() != trip.getRequestedVehicleType()) {
+            throw new IllegalStateException("Vehicle type does not match request");
         }
         if (driver.getStatus() != DriverStatus.ONLINE) {
             throw new IllegalStateException("Driver is not available");
@@ -113,7 +126,7 @@ public class TripService {
     @Transactional
     public Trip startTrip(Long tripId) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.getStatus() != TripStatus.ACCEPTED) {
             throw new IllegalStateException("Trip is not accepted");
         }
@@ -141,7 +154,7 @@ public class TripService {
     @Transactional
     public Trip completeTrip(Long tripId, BigDecimal fare) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.getStatus() != TripStatus.STARTED) {
             throw new IllegalStateException("Trip is not started");
         }
@@ -179,7 +192,7 @@ public class TripService {
     @Transactional
     public Trip cancelTrip(Long tripId) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.getStatus() == TripStatus.COMPLETED || trip.getStatus() == TripStatus.CANCELLED) {
             throw new IllegalStateException("Trip cannot be cancelled in current state");
         }
@@ -225,7 +238,7 @@ public class TripService {
     @Transactional
     public Trip rateTrip(Long tripId, BigDecimal rating, String review) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.getStatus() != TripStatus.COMPLETED) {
             throw new IllegalStateException("Can only rate completed trips");
         }
@@ -236,6 +249,9 @@ public class TripService {
             throw new IllegalArgumentException("Rating must be between 1 and 5");
         }
         trip.setRating(rating);
+        if (review != null && review.length() > 1024) {
+            throw new IllegalArgumentException("Review exceeds 1024 characters");
+        }
         trip.setReview(review);
         return tripRepository.save(trip);
     }
@@ -243,7 +259,7 @@ public class TripService {
     @Transactional
     public Trip rejectTrip(Long tripId, Long driverId) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.getStatus() != TripStatus.REQUESTED) {
             throw new IllegalStateException("Trip cannot be rejected in current state");
         }
@@ -272,7 +288,7 @@ public class TripService {
     @Transactional
     public Trip requestExistingTripToDriver(Long tripId, Long driverId, User user) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (!trip.getUser().getId().equals(user.getId())) {
             throw new org.springframework.security.access.AccessDeniedException("Cannot request a driver for this trip");
         }
@@ -284,7 +300,10 @@ public class TripService {
         }
 
         Driver driver = driverRepository.findById(driverId)
-            .orElseThrow(() -> new RuntimeException("Driver not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Driver not found"));
+        if (driver.getVehicleType() != trip.getRequestedVehicleType()) {
+            throw new IllegalStateException("Vehicle type does not match request");
+        }
         if (driver.getStatus() != DriverStatus.ONLINE) {
             throw new IllegalStateException("Driver is not available");
         }
@@ -322,10 +341,15 @@ public class TripService {
         trip.setRequestedAt(LocalDateTime.now());
 
         Driver driver = driverRepository.findById(driverId)
-            .orElseThrow(() -> new RuntimeException("Driver not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Driver not found"));
+        if (driver.getVehicleType() != trip.getRequestedVehicleType()) {
+            throw new IllegalStateException("Vehicle type does not match request");
+        }
         if (driver.getStatus() != DriverStatus.ONLINE) {
             throw new IllegalStateException("Driver is not available");
         }
+        trip.setFare(fareService.calculateFare(tripRequest));
+        requirePositiveFare(trip);
         trip.setDriver(driver);
         Trip savedTrip = tripRepository.save(trip);
         messagingTemplate.convertAndSend("/topic/driver/" + driverId + "/requests", TripResponse.from(savedTrip));
@@ -345,7 +369,7 @@ public class TripService {
         List<Driver> availableDrivers = driverRepository.findByVehicleTypeAndStatus(
             trip.getRequestedVehicleType(), DriverStatus.ONLINE);
         if (availableDrivers.isEmpty()) {
-            throw new RuntimeException("No drivers available");
+            throw new IllegalArgumentException("No drivers available");
         }
         Driver selectedDriver = availableDrivers.get(0);
         trip.setDriver(selectedDriver);
@@ -367,7 +391,7 @@ public class TripService {
     @Transactional
     public Trip payForTrip(Long tripId) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.getStatus() != TripStatus.COMPLETED) {
             throw new IllegalStateException("Trip can only be paid after completion");
         }
@@ -381,7 +405,7 @@ public class TripService {
     @Transactional
     public Trip updatePaymentMethod(Long tripId, String paymentMethod) {
         Trip trip = tripRepository.findByIdForUpdate(tripId)
-            .orElseThrow(() -> new RuntimeException("Trip not found"));
+            .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         if (trip.isPaid()) {
             throw new IllegalStateException("Cannot change payment method after payment");
         }

@@ -34,29 +34,36 @@ public class PaymentService {
 
     @Transactional
     public Payment createSimulatedPayment(PaymentRequest request, User actor) {
-        if (request.getIdempotencyKey() != null && !request.getIdempotencyKey().isBlank()) {
-            var existing = paymentRepository.findByIdempotencyKey(request.getIdempotencyKey());
-            if (existing.isPresent()) {
-                requirePaymentAccess(existing.get(), actor);
-                return existing.get();
-            }
-        }
-
-        Trip trip = tripRepository.findById(request.getTripId())
+        Trip trip = tripRepository.findByIdForUpdate(request.getTripId())
             .orElseThrow(() -> new IllegalArgumentException("Trip not found"));
         requireTripPaymentAccess(trip, actor);
-        if (trip.getFare() == null) {
-            throw new IllegalStateException("Trip fare is required before payment");
+        String method = tripService.normalizePaymentMethod(request.getMethod());
+        String key = request.getIdempotencyKey();
+        if (key != null && !key.isBlank()) {
+            var existing = paymentRepository.findByIdempotencyKey(key);
+            if (existing.isPresent()) {
+                Payment previous = existing.get();
+                if (!trip.getId().equals(previous.getTrip().getId()) || !method.equals(previous.getMethod())) {
+                    throw new IllegalStateException("Payment key already used for a different request");
+                }
+                return previous;
+            }
+        }
+        if (trip.getStatus() != com.quicklift.backend.model.TripStatus.COMPLETED || trip.isPaid()) {
+            throw new IllegalStateException("Only completed, unpaid trips can be paid");
+        }
+        if (trip.getFare() == null || trip.getFare().signum() <= 0) {
+            throw new IllegalStateException("A positive fare is required");
         }
 
         Payment payment = new Payment();
         payment.setTrip(trip);
         payment.setAmount(trip.getFare());
-        payment.setMethod(tripService.normalizePaymentMethod(request.getMethod()));
+        payment.setMethod(method);
         payment.setStatus(PaymentStatus.SUCCEEDED);
         payment.setProvider("SIMULATED");
         payment.setProviderReference("SIM-" + trip.getId() + "-" + System.currentTimeMillis());
-        payment.setIdempotencyKey(request.getIdempotencyKey());
+        payment.setIdempotencyKey(key == null || key.isBlank() ? null : key);
         Payment savedPayment = paymentRepository.save(payment);
 
         trip.setPaymentMethod(payment.getMethod());

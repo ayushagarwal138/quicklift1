@@ -28,9 +28,9 @@ const vehicleTypes = [
 ];
 
 const paymentMethods = [
-  { id: 'CASH', name: 'Cash', icon: Banknote, desc: 'Pay driver directly' },
-  { id: 'CARD', name: 'Card', icon: CreditCard, desc: 'Credit/Debit card' },
-  { id: 'UPI', name: 'UPI', icon: QrCode, desc: 'Instant transfer' },
+  { id: 'CASH', name: 'Cash', icon: Banknote, desc: 'Simulated cash' },
+  { id: 'CARD', name: 'Card', icon: CreditCard, desc: 'Simulated card' },
+  { id: 'UPI', name: 'UPI', icon: QrCode, desc: 'Simulated UPI' },
 ];
 
 const BookRide = () => {
@@ -52,33 +52,40 @@ const BookRide = () => {
   const [paymentMethod, setPaymentMethod] = useState('CASH');
   const [searchingField, setSearchingField] = useState(null);
   const [searchError, setSearchError] = useState('');
-  const searchTimeout = useRef();
+  const searchVersion = useRef(0);
 
-  const handleSearch = async (value, type) => {
-    if (type === 'pickup') setPickupLocation(value);
-    else setDestination(value);
-
-    if (searchTimeout.current) clearTimeout(searchTimeout.current);
-    if (value.length < 3) {
-      if (type === 'pickup') setPickupSuggestions([]);
-      else setDestSuggestions([]);
-      return;
+  const editLocation = (value, type) => {
+    searchVersion.current++;
+    setShowPickupDropdown(false);
+    setShowDestDropdown(false);
+    if (type === 'pickup') {
+      setPickupLocation(value);
+      setPickupCoords(null);
+    } else {
+      setDestination(value);
+      setDestinationCoords(null);
     }
-    searchTimeout.current = setTimeout(async () => {
-      setSearchingField(type);
-      setSearchError('');
-      try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(value)}&limit=5`);
-        if (!res.ok) throw new Error('Search failed');
-        const data = await res.json();
-        if (type === 'pickup') { setPickupSuggestions(data); setShowPickupDropdown(true); }
-        else { setDestSuggestions(data); setShowDestDropdown(true); }
-      } catch {
-        setSearchError('Location search is unavailable. You can still click the map to set points.');
-      } finally {
-        setSearchingField(null);
-      }
-    }, 400);
+
+  };
+
+  const search = async (value, type) => {
+    const version = ++searchVersion.current;
+    setSearchingField(type);
+    setSearchError('');
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(value)}&limit=5`);
+      if (!res.ok) throw new Error('Search failed');
+      const data = await res.json();
+      if (version !== searchVersion.current) return;
+      if (!data.length) setSearchError("No results. Try another address or use the map.");
+      if (type === 'pickup') { setPickupSuggestions(data); setShowPickupDropdown(true); }
+      else { setDestSuggestions(data); setShowDestDropdown(true); }
+    } catch {
+      setSearchError('Location search is unavailable. You can still click the map to set points.');
+    } finally {
+      setSearchingField(null);
+    }
+
   };
 
   const handleSuggestionSelect = (suggestion, type) => {
@@ -95,20 +102,20 @@ const BookRide = () => {
   };
 
   useEffect(() => {
-    if (pickupCoords && destinationCoords) {
-      const R = 6371;
-      const dLat = (destinationCoords.lat - pickupCoords.lat) * Math.PI / 180;
-      const dLng = (destinationCoords.lng - pickupCoords.lng) * Math.PI / 180;
-      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-        Math.cos(pickupCoords.lat * Math.PI / 180) * Math.cos(destinationCoords.lat * Math.PI / 180) *
-        Math.sin(dLng / 2) * Math.sin(dLng / 2);
-      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-      const distance = R * c;
-      const baseFare = { SEDAN: 12, SUV: 16, LUXURY: 25, MOTORCYCLE: 8, VAN: 20 };
-      const estimate = Math.round((baseFare[vehicleType] || 12) * distance + 30);
-      setFareEstimate(estimate);
-    }
-  }, [pickupCoords, destinationCoords, vehicleType]);
+    setFareEstimate(null);
+    if (!pickupCoords || !destinationCoords || !pickupLocation || !destination) return;
+    let current = true;
+    tripsAPI.estimateFare({
+      pickupLocation, destination, vehicleType,
+      pickupLatitude: pickupCoords.lat, pickupLongitude: pickupCoords.lng,
+      destinationLatitude: destinationCoords.lat, destinationLongitude: destinationCoords.lng,
+    }).then(({ estimatedFare }) => {
+      if (current) setFareEstimate(estimatedFare);
+    }).catch(() => {
+      if (current) setSearchError('Could not estimate fare. Check both locations.');
+    });
+    return () => { current = false; };
+  }, [pickupCoords, destinationCoords, pickupLocation, destination, vehicleType]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -166,8 +173,11 @@ const BookRide = () => {
             <div className="card overflow-hidden h-[320px] sm:h-[380px] lg:h-[calc(100vh-12rem)] lg:min-h-[500px] order-2 lg:order-1">
               <MapContainer center={[20.5937, 78.9629]} zoom={5} style={{ height: '100%', width: '100%' }}>
                 <MapResizer watch={`${step}-${pickupCoords?.lat || ''}-${destinationCoords?.lat || ''}`} />
-                <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' url="https://tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <LocationPicker onClick={(latlng) => {
+                  searchVersion.current++;
+                  setShowPickupDropdown(false);
+                  setShowDestDropdown(false);
                   if (!pickupCoords) {
                     setPickupCoords(latlng);
                     setPickupLocation(`${latlng.lat.toFixed(4)}, ${latlng.lng.toFixed(4)}`);
@@ -192,7 +202,9 @@ const BookRide = () => {
                     <label className="input-label">Pickup Location</label>
                     <div className="relative">
                       <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-brand-500" />
-                      <input type="text" value={pickupLocation} onChange={(e) => handleSearch(e.target.value, 'pickup')} className="input pl-11" placeholder="Enter pickup address" required />
+                      <input type="text" value={pickupLocation} onChange={(e) => editLocation(e.target.value, 'pickup')} className="input pl-11" placeholder="Enter pickup address" required />
+                      <button type="button" className="btn-secondary mt-2" disabled={!!searchingField || pickupLocation.trim().length < 3}
+                        onClick={() => search(pickupLocation, 'pickup')}>Search pickup</button>
                       {searchingField === 'pickup' && <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-surface-400" />}
                       {showPickupDropdown && pickupSuggestions.length > 0 && (
                         <div className="absolute z-30 left-0 right-0 mt-1 bg-white dark:bg-surface-800 rounded-xl shadow-elevated border border-surface-200 dark:border-surface-700 max-h-48 overflow-y-auto">
@@ -209,7 +221,9 @@ const BookRide = () => {
                     <label className="input-label">Destination</label>
                     <div className="relative">
                       <Navigation className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
-                      <input type="text" value={destination} onChange={(e) => handleSearch(e.target.value, 'destination')} className="input pl-11" placeholder="Enter destination address" required />
+                      <input type="text" value={destination} onChange={(e) => editLocation(e.target.value, 'destination')} className="input pl-11" placeholder="Enter destination address" required />
+                      <button type="button" className="btn-secondary mt-2" disabled={!!searchingField || destination.trim().length < 3}
+                        onClick={() => search(destination, 'destination')}>Search destination</button>
                       {searchingField === 'destination' && <Loader2 className="absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-surface-400" />}
                       {showDestDropdown && destSuggestions.length > 0 && (
                         <div className="absolute z-30 left-0 right-0 mt-1 bg-white dark:bg-surface-800 rounded-xl shadow-elevated border border-surface-200 dark:border-surface-700 max-h-48 overflow-y-auto">
@@ -248,7 +262,7 @@ const BookRide = () => {
                     ))}
                   </div>
 
-                  {fareEstimate && (
+                  {fareEstimate != null && (
                     <div className="card p-4 bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/30">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-surface-600 dark:text-surface-400">Estimated Fare</span>
@@ -321,7 +335,7 @@ const BookRide = () => {
                     <textarea value={notes} onChange={(e) => setNotes(e.target.value)} className="input" rows="2" placeholder="Any special instructions..." />
                   </div>
 
-                  {fareEstimate && (
+                  {fareEstimate != null && (
                     <div className="card p-4 bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/30">
                       <div className="flex items-center justify-between">
                         <span className="text-sm font-medium text-surface-600 dark:text-surface-400">Total Fare</span>

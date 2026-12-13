@@ -14,7 +14,8 @@ const SelectDriver = () => {
   const navigate = useNavigate();
   const { success, error } = useToast();
   const [trip, setTrip] = useState(null);
-  const [drivers, setDrivers] = useState([]);
+  const [online, setDrivers] = useState([]);
+  const drivers = online.filter(driver => driver.vehicleType === trip?.requestedVehicleType);
   const [requesting, setRequesting] = useState(false);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [waitingForResponse, setWaitingForResponse] = useState(false);
@@ -139,7 +140,7 @@ const SelectDriver = () => {
           {drivers.length === 0 ? (
             <div className="card p-12 text-center">
               <Car className="w-12 h-12 text-surface-300 dark:text-surface-600 mx-auto mb-4" />
-              <h3 className="text-lg font-semibold text-surface-900 dark:text-white mb-1">No drivers online</h3>
+              <h3 className="text-lg font-semibold text-surface-900 dark:text-white mb-1">No matching drivers online</h3>
               <p className="text-sm text-surface-500 dark:text-surface-400">Please wait for drivers to come online.</p>
             </div>
           ) : (

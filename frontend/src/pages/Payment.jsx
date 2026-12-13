@@ -14,14 +14,10 @@ const Payment = () => {
   const [error, setError] = useState(null);
   const [paying, setPaying] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [cardDetails, setCardDetails] = useState({ number: '', expiry: '', cvv: '', name: '' });
-  const [upiId, setUpiId] = useState('');
-  const [formError, setFormError] = useState('');
-  const [showUpiQR, setShowUpiQR] = useState(false);
   const [selectedMethod, setSelectedMethod] = useState('');
   const [showRating, setShowRating] = useState(false);
   const [ratingSubmitting, setRatingSubmitting] = useState(false);
-  const { success: showToast } = useToast();
+  const { success: showToast, error: showError } = useToast();
 
   useEffect(() => {
     const fetchTrip = async () => {
@@ -34,31 +30,13 @@ const Payment = () => {
 
   useEffect(() => { if (trip) setSelectedMethod(trip.paymentMethod || 'CASH'); }, [trip]);
 
-  const validateCard = () => cardDetails.number.length === 16 && cardDetails.expiry.match(/^(0[1-9]|1[0-2])\/[0-9]{2}$/) && cardDetails.cvv.length === 3 && cardDetails.name.trim().length > 0;
-  const validateUpi = () => upiId.match(/^\w+@[\w.]+$/);
-  const handleCardChange = (e) => setCardDetails({ ...cardDetails, [e.target.name]: e.target.value });
-
   const handlePay = async () => {
-    setFormError('');
-    if (selectedMethod === 'CARD' && !validateCard()) { setFormError('Please enter valid card details.'); return; }
-    if (selectedMethod === 'UPI' && !validateUpi()) { setFormError('Please enter a valid UPI ID.'); return; }
     setPaying(true);
     try {
-      if (selectedMethod !== trip.paymentMethod) await tripsAPI.updatePaymentMethod(tripId, selectedMethod);
-      await tripsAPI.payForTrip(tripId);
+      await tripsAPI.payForTrip(tripId, selectedMethod);
       setSuccess(true);
-      showToast('Payment successful!');
+      showToast('Simulated payment recorded');
     } catch { setError('Payment failed.'); }
-    finally { setPaying(false); }
-  };
-
-  const handleCashPaymentDone = async () => {
-    setPaying(true);
-    try {
-      await tripsAPI.payForTrip(tripId);
-      showToast('Payment marked as done!');
-      setSuccess(true);
-    } catch { setError('Failed to mark payment as done.'); }
     finally { setPaying(false); }
   };
 
@@ -69,8 +47,7 @@ const Payment = () => {
       showToast('Thank you for your review!');
       navigate('/user/dashboard');
     } catch {
-      showToast('Review submitted!');
-      navigate('/user/dashboard');
+      showError('Rating could not be saved. Check your trip history.');
     } finally {
       setRatingSubmitting(false);
     }
@@ -79,10 +56,6 @@ const Payment = () => {
   const handleRatingSkip = () => {
     navigate('/user/dashboard');
   };
-
-  const upiQRUrl = upiId && validateUpi()
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=upi://pay?pa=${encodeURIComponent(upiId)}&pn=QuickLift&am=${trip?.fare || ''}`
-    : null;
 
   if (loading) return (
     <>
@@ -111,8 +84,8 @@ const Payment = () => {
             <div className="absolute inset-0 bg-emerald-100 dark:bg-emerald-900/20 rounded-full animate-ping opacity-30" />
             <CheckCircle className="relative w-20 h-20 text-emerald-500" />
           </div>
-          <h1 className="text-2xl font-bold text-surface-900 dark:text-white mb-2">Payment Successful!</h1>
-          <p className="text-surface-500 dark:text-surface-400 mb-6">Your trip has been paid for. How was your ride?</p>
+          <h1 className="text-2xl font-bold text-surface-900 dark:text-white mb-2">Simulated payment recorded</h1>
+          <p className="text-surface-500 dark:text-surface-400 mb-6">How was your ride?</p>
           <div className="flex flex-col gap-3">
             <button
               onClick={() => setShowRating(true)}
@@ -209,70 +182,12 @@ const Payment = () => {
                   </div>
                 </div>
 
-                {/* Cash */}
-                {selectedMethod === 'CASH' && (
-                  <div className="space-y-4 animate-fade-in">
-                    <div className="card p-4 bg-amber-50 dark:bg-amber-900/10 border-amber-200 dark:border-amber-800/30">
-                      <p className="text-sm text-amber-700 dark:text-amber-400 font-medium">Pay the driver in cash at the end of your ride.</p>
-                    </div>
-                    <button className="btn-success w-full" onClick={handleCashPaymentDone} disabled={paying}>
-                      {paying ? <><Loader2 className="w-5 h-5 animate-spin" /> Processing...</> : 'Mark as Paid'}
-                    </button>
-                  </div>
-                )}
-
-                {/* Card */}
-                {selectedMethod === 'CARD' && (
-                  <form className="space-y-4 animate-fade-in" onSubmit={e => { e.preventDefault(); handlePay(); }}>
-                    <div>
-                      <label className="input-label">Card Number</label>
-                      <input type="text" name="number" placeholder="1234 5678 9012 3456" maxLength={16} className="input" value={cardDetails.number} onChange={handleCardChange} disabled={paying} />
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <label className="input-label">Expiry</label>
-                        <input type="text" name="expiry" placeholder="MM/YY" maxLength={5} className="input" value={cardDetails.expiry} onChange={handleCardChange} disabled={paying} />
-                      </div>
-                      <div>
-                        <label className="input-label">CVV</label>
-                        <input type="text" name="cvv" placeholder="123" maxLength={3} className="input" value={cardDetails.cvv} onChange={handleCardChange} disabled={paying} />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="input-label">Name on Card</label>
-                      <input type="text" name="name" placeholder="John Doe" className="input" value={cardDetails.name} onChange={handleCardChange} disabled={paying} />
-                    </div>
-                    {formError && <p className="text-sm text-red-500">{formError}</p>}
-                    <button type="submit" className="btn-primary w-full" disabled={paying || !validateCard()}>
-                      {paying ? <><Loader2 className="w-5 h-5 animate-spin" /> Processing...</> : <><CreditCard className="w-5 h-5" /> Pay with Card</>}
-                    </button>
-                  </form>
-                )}
-
-                {/* UPI */}
-                {selectedMethod === 'UPI' && (
-                  <form className="space-y-4 animate-fade-in" onSubmit={e => { e.preventDefault(); handlePay(); }}>
-                    <div>
-                      <label className="input-label">UPI ID</label>
-                      <input type="text" placeholder="user@bank" className="input" value={upiId} onChange={e => { setUpiId(e.target.value); setShowUpiQR(false); }} disabled={paying} />
-                    </div>
-                    {validateUpi() && (
-                      <button type="button" className="btn-secondary w-full" onClick={() => setShowUpiQR(true)}>
-                        <QrCode className="w-5 h-5" /> Show QR Code
-                      </button>
-                    )}
-                    {showUpiQR && upiQRUrl && (
-                      <div className="flex flex-col items-center p-4 animate-fade-in">
-                        <img src={upiQRUrl} alt="UPI QR Code" className="rounded-xl border-2 border-surface-200 dark:border-surface-700 shadow-lg" />
-                        <p className="text-xs text-surface-400 mt-2">Scan with your UPI app</p>
-                      </div>
-                    )}
-                    {formError && <p className="text-sm text-red-500">{formError}</p>}
-                    <button type="submit" className="btn-success w-full" disabled={paying || !validateUpi()}>
-                      {paying ? <><Loader2 className="w-5 h-5 animate-spin" /> Processing...</> : <><QrCode className="w-5 h-5" /> Pay with UPI</>}
-                    </button>
-                  </form>
-                )}
+                <p className="mb-4 text-sm">Simulation only. No money will move.</p>
+                <button className="btn-primary w-full" onClick={handlePay}
+                  disabled={paying || !selectedMethod || trip.status !== 'COMPLETED'}>
+                  {paying ? 'Processing...' : trip.status === 'COMPLETED'
+                    ? `Simulate ${selectedMethod} payment` : 'Complete the ride before paying'}
+                </button>
               </>
             ) : (
               <div className="card p-4 bg-emerald-50 dark:bg-emerald-900/10 border-emerald-200 dark:border-emerald-800/30 text-center">

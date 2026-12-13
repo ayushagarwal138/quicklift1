@@ -8,6 +8,10 @@ public class DriverSummaryResponse {
     private long activeTrips;
     private long pendingRequests;
     private long historyTrips;
+    private String status;
+
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
 
     public DriverSummaryResponse(BigDecimal earnings, BigDecimal rating, long activeTrips, long pendingRequests, long historyTrips) {
         this.earnings = earnings;

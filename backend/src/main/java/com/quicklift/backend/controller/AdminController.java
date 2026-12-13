@@ -48,11 +48,7 @@ public class AdminController {
     @DeleteMapping("/drivers/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<?> deleteDriver(@PathVariable Long id) {
-        try {
-            adminService.deleteDriver(id);
-            return ResponseEntity.ok().build();
-        } catch (Exception e) {
-            return ResponseEntity.badRequest().body(e.getMessage());
-        }
+        adminService.deleteDriver(id);
+        return ResponseEntity.ok().build();
     }
 } 

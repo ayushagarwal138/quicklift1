@@ -10,6 +10,7 @@ public class PaymentRequest {
     @NotBlank
     private String method;
 
+    @jakarta.validation.constraints.Size(max = 128)
     private String idempotencyKey;
 
     public Long getTripId() { return tripId; }

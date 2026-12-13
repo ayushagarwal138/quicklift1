@@ -27,9 +27,6 @@ public class FareService {
     public BigDecimal calculateFare(TripRequest request) {
         if (request.getPickupLatitude() == null || request.getPickupLongitude() == null ||
             request.getDestinationLatitude() == null || request.getDestinationLongitude() == null) {
-            // Cannot calculate fare without coordinates, return a default or throw exception
-            // For now, let's return a default value or handle as an error.
-            // Returning zero or a default could be misleading. Let's throw an exception.
             throw new IllegalArgumentException("Pickup/destination coordinates are required to estimate fare.");
         }
 
