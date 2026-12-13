@@ -72,3 +72,19 @@ PRODUCTION_RUNBOOK.md
 SETUP_GUIDE.md
 frontend/BOOKING_CONFIRMATION_README.md
 frontend/FRONTEND_README.md
+
+# Local keys, database exports and private work
+*.pem
+*.p12
+*.jks
+*.key
+*.dump
+*.sql.gz
+*.sql
+!backend/src/main/resources/db/migration/*.sql
+*.mv.db
+*.trace.db
+/QuickLift-Private/
+/private/
+!docs/SETUP_GUIDE.md
+!docs/screenshots/*.png
