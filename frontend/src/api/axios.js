@@ -7,6 +7,12 @@ const AUTH_SESSION_STORAGE_KEY = 'quicklift:auth-session';
 let accessToken = null;
 let refreshPromise = null;
 
+export const refreshSession = () => {
+  refreshPromise ||= publicApi.post(`${API_PREFIX}/auth/refresh`)
+    .finally(() => { refreshPromise = null; });
+  return refreshPromise;
+};
+
 export const setAccessToken = (token) => {
   accessToken = token || null;
 };
@@ -61,15 +67,12 @@ api.interceptors.response.use(
     if (error.response?.status === 401 && originalRequest && !originalRequest._retry && !isRefreshRequest) {
       originalRequest._retry = true;
       try {
-        refreshPromise ||= publicApi.post(`${API_PREFIX}/auth/refresh`);
-        const refreshResponse = await refreshPromise;
-        refreshPromise = null;
+        const refreshResponse = await refreshSession();
         const token = refreshResponse.data.accessToken || refreshResponse.data.token;
         setAccessToken(token);
         originalRequest.headers.Authorization = `Bearer ${token}`;
         return api(originalRequest);
       } catch (refreshError) {
-        refreshPromise = null;
         clearAccessToken();
         forgetAuthSession();
         if (!window.location.pathname.includes('/login')) {

@@ -42,13 +42,6 @@ public class JwtRequestFilter extends OncePerRequestFilter {
             } catch (Exception e) {
                 logger.warn("Unable to get JWT Token or JWT Token has expired");
             }
-        } else if (request.getParameter("access_token") != null) {
-            jwtToken = request.getParameter("access_token");
-            try {
-                username = jwtTokenUtil.extractUsername(jwtToken);
-            } catch (Exception e) {
-                logger.warn("Unable to get JWT Token or JWT Token has expired");
-            }
         } else {
             logger.debug("No bearer token found on request");
         }
@@ -57,7 +50,7 @@ public class JwtRequestFilter extends OncePerRequestFilter {
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             var userDetails = userService.findByUsername(username);
             
-            if (userDetails.isPresent() && jwtTokenUtil.validateToken(jwtToken)) {
+            if (userDetails.isPresent() && userDetails.get().isEnabled() && jwtTokenUtil.validateToken(jwtToken)) {
                 UsernamePasswordAuthenticationToken usernamePasswordAuthenticationToken = new UsernamePasswordAuthenticationToken(
                         userDetails.get(), null, userDetails.get().getAuthorities());
                 usernamePasswordAuthenticationToken

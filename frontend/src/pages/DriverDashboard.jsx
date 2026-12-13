@@ -10,7 +10,7 @@ import DriverHeader from '../components/DriverHeader';
 import DriverTripHistoryList from '../components/DriverTripHistoryList';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import { getAuthenticatedWsUrl, getStompConnectHeaders } from '../api/ws';
+import { getWsUrl, beforeConnect } from '../api/ws';
 import MapResizer from '../components/MapResizer';
 import { configureLeafletIcons } from '../utils/leafletIcons';
 import { useRef } from 'react';
@@ -99,10 +99,10 @@ const DriverDashboard = () => {
 
     useEffect(() => {
         if (!user || user.role !== 'DRIVER' || !user.driverId) return;
-        const socketFactory = () => new SockJS(getAuthenticatedWsUrl());
+        const socketFactory = () => new SockJS(getWsUrl());
         const client = new Client({
             webSocketFactory: socketFactory,
-            connectHeaders: getStompConnectHeaders(),
+            beforeConnect,
             reconnectDelay: 5000,
             heartbeatIncoming: 4000,
             heartbeatOutgoing: 4000,
@@ -151,10 +151,10 @@ const DriverDashboard = () => {
 
     useEffect(() => {
         if (!activeTrip?.id || !user) return;
-        const socketFactory = () => new SockJS(getAuthenticatedWsUrl());
+        const socketFactory = () => new SockJS(getWsUrl());
         const client = new Client({
             webSocketFactory: socketFactory,
-            connectHeaders: getStompConnectHeaders(),
+            beforeConnect,
             reconnectDelay: 5000,
             heartbeatIncoming: 4000,
             heartbeatOutgoing: 4000,

@@ -35,9 +35,10 @@ public class AdminService {
         return tripRepository.findAll();
     }
 
+    @org.springframework.transaction.annotation.Transactional
     public void deleteDriver(Long id) {
         Driver driver = driverRepository.findById(id).orElseThrow(() -> new RuntimeException("Driver not found"));
-        // Optionally delete the associated user as well
+        // Delete the driver and account together or roll back both changes.
         User user = driver.getUser();
         driverRepository.deleteById(id);
         if (user != null) {

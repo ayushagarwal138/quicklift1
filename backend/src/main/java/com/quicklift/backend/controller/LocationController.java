@@ -39,7 +39,6 @@ public class LocationController {
 
     @GetMapping("/reverse")
     public ResponseEntity<?> reverseGeocode(@RequestParam("lat") String lat, @RequestParam("lon") String lon) {
-        logger.info("Reverse geocoding request - lat: {}, lon: {}", lat, lon);
         
         try {
             // Validate parameters
@@ -47,16 +46,15 @@ public class LocationController {
             double lonDouble = Double.parseDouble(lon);
             
             // Validate coordinate ranges
-            if (latDouble < -90 || latDouble > 90) {
+            if (!Double.isFinite(latDouble) || latDouble < -90 || latDouble > 90) {
                 return ResponseEntity.badRequest().body(createErrorResponse("Invalid latitude. Must be between -90 and 90."));
             }
-            if (lonDouble < -180 || lonDouble > 180) {
+            if (!Double.isFinite(lonDouble) || lonDouble < -180 || lonDouble > 180) {
                 return ResponseEntity.badRequest().body(createErrorResponse("Invalid longitude. Must be between -180 and 180."));
             }
             
             // Call Nominatim API
             String url = "https://nominatim.openstreetmap.org/reverse?format=json&lat=" + latDouble + "&lon=" + lonDouble;
-            logger.info("Calling Nominatim API: {}", url);
             
             HttpHeaders headers = new HttpHeaders();
             headers.set("User-Agent", "QuickLift-App/1.0");
@@ -72,17 +70,14 @@ public class LocationController {
             }
             
         } catch (NumberFormatException e) {
-            logger.error("Invalid latitude or longitude parameters: lat={}, lon={}", lat, lon);
             return ResponseEntity.badRequest().body(createErrorResponse("Invalid latitude or longitude parameters"));
         } catch (Exception e) {
-            logger.error("Error while fetching from Nominatim: {}", e.getMessage(), e);
-            return ResponseEntity.status(500).body(createErrorResponse("Error while fetching location data: " + e.getMessage()));
+            return ResponseEntity.status(500).body(createErrorResponse("Location service unavailable"));
         }
     }
 
     @GetMapping("/search")
     public ResponseEntity<?> searchLocation(@RequestParam("q") String query) {
-        logger.info("Location search request - query: {}", query);
         
         if (query == null || query.trim().isEmpty()) {
             return ResponseEntity.badRequest().body(createErrorResponse("Search query cannot be empty"));
@@ -92,7 +87,6 @@ public class LocationController {
             // Call Nominatim search API
             String url = "https://nominatim.openstreetmap.org/search?format=json&q=" + 
                         java.net.URLEncoder.encode(query, "UTF-8") + "&limit=10";
-            logger.info("Calling Nominatim search API: {}", url);
             
             HttpHeaders headers = new HttpHeaders();
             headers.set("User-Agent", "QuickLift-App/1.0");
@@ -108,8 +102,7 @@ public class LocationController {
             }
             
         } catch (Exception e) {
-            logger.error("Error while searching locations: {}", e.getMessage(), e);
-            return ResponseEntity.status(500).body(createErrorResponse("Error while searching locations: " + e.getMessage()));
+            return ResponseEntity.status(500).body(createErrorResponse("Location service unavailable"));
         }
     }
 

@@ -5,7 +5,7 @@ import { driverAPI } from '../api/driver';
 import { useToast } from '../context/ToastContext';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import { getAuthenticatedWsUrl, getStompConnectHeaders } from '../api/ws';
+import { getWsUrl, beforeConnect } from '../api/ws';
 import UserHeader from '../components/Header';
 import { MapPin, Navigation, Car, User, Loader2, IndianRupee } from 'lucide-react';
 
@@ -31,8 +31,8 @@ const SelectDriver = () => {
   useEffect(() => {
     if (!tripId) return;
     const client = new Client({
-      webSocketFactory: () => new SockJS(getAuthenticatedWsUrl()),
-      connectHeaders: getStompConnectHeaders(),
+      webSocketFactory: () => new SockJS(getWsUrl()),
+      beforeConnect,
       debug: () => {},
       reconnectDelay: 5000,
     });

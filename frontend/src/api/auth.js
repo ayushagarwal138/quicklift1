@@ -1,4 +1,4 @@
-import api, { publicApi, API_PREFIX } from './axios';
+import api, { refreshSession, publicApi, API_PREFIX } from './axios';
 
 export const authAPI = {
   login: async (credentials) => {
@@ -12,7 +12,7 @@ export const authAPI = {
   },
 
   refresh: async () => {
-    const response = await publicApi.post(`${API_PREFIX}/auth/refresh`);
+    const response = await refreshSession();
     return response.data;
   },
 

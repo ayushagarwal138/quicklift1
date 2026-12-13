@@ -7,7 +7,7 @@ export const citiesAPI = {
       const response = await publicApi.get(`${API_PREFIX}/cities/search`, { params: { query } });
       return response.data;
     } catch (error) {
-      console.error('Error searching cities:', error);
+      console.error('Error searching cities');
       throw error;
     }
   },
@@ -18,7 +18,7 @@ export const citiesAPI = {
       const response = await publicApi.get(`${API_PREFIX}/cities/states`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching states:', error);
+      console.error('Error fetching states');
       throw error;
     }
   },
@@ -29,7 +29,7 @@ export const citiesAPI = {
       const response = await publicApi.get(`${API_PREFIX}/cities/state/${encodeURIComponent(state)}`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching cities by state:', error);
+      console.error('Error fetching cities by state');
       throw error;
     }
   },
@@ -40,7 +40,7 @@ export const citiesAPI = {
       const response = await publicApi.get(`${API_PREFIX}/cities`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching all cities:', error);
+      console.error('Error fetching all cities');
       throw error;
     }
   },
@@ -51,7 +51,7 @@ export const citiesAPI = {
       const response = await publicApi.get(`${API_PREFIX}/cities/popular`);
       return response.data;
     } catch (error) {
-      console.error('Error fetching popular cities:', error);
+      console.error('Error fetching popular cities');
       throw error;
     }
   }

@@ -71,6 +71,7 @@ public class AuthController {
         return issueSession(user, response, HttpStatus.OK);
     }
 
+    @org.springframework.transaction.annotation.Transactional
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> registerUser(@Valid @RequestBody UserRegistrationRequest registrationRequest, HttpServletResponse response) {
         User user = new User();

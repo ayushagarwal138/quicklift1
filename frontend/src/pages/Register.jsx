@@ -51,7 +51,6 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Register form submitted', formData);
     setError('');
 
     if (formData.password !== formData.confirmPassword) {
@@ -292,8 +291,9 @@ const Register = () => {
                     <option value="">Select vehicle type</option>
                     <option value="SEDAN">Sedan</option>
                     <option value="SUV">SUV</option>
-                    <option value="HATCHBACK">Hatchback</option>
-                    <option value="MINIVAN">Minivan</option>
+                    <option value="LUXURY">Luxury</option>
+                    <option value="VAN">Van</option>
+                    <option value="MOTORCYCLE">Motorcycle</option>
                   </select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">

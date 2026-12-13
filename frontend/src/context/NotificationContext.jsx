@@ -3,7 +3,7 @@ import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { useAuth } from './AuthContext';
 import { notificationsAPI } from '../api/notifications';
-import { getAuthenticatedWsUrl, getStompConnectHeaders } from '../api/ws';
+import { getWsUrl, beforeConnect } from '../api/ws';
 
 const NotificationContext = createContext();
 
@@ -48,8 +48,8 @@ export const NotificationProvider = ({ children }) => {
   useEffect(() => {
     if (!user) return undefined;
     const client = new Client({
-      webSocketFactory: () => new SockJS(getAuthenticatedWsUrl()),
-      connectHeaders: getStompConnectHeaders(),
+      webSocketFactory: () => new SockJS(getWsUrl()),
+      beforeConnect,
       reconnectDelay: 5000,
       debug: () => {},
     });

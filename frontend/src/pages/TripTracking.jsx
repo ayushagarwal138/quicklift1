@@ -5,7 +5,7 @@ import L from 'leaflet';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { tripsAPI } from '../api/trips';
-import { getAuthenticatedWsUrl, getStompConnectHeaders } from '../api/ws';
+import { getWsUrl, beforeConnect } from '../api/ws';
 import { useToast } from '../context/ToastContext';
 import { MapPin, Navigation, User, Send, IndianRupee, Phone } from 'lucide-react';
 import UserHeader from '../components/Header';
@@ -60,10 +60,10 @@ const TripTracking = () => {
 
     fetchTripData();
     
-    const socketFactory = () => new SockJS(getAuthenticatedWsUrl());
+    const socketFactory = () => new SockJS(getWsUrl());
     const client = new Client({
         webSocketFactory: socketFactory,
-        connectHeaders: getStompConnectHeaders(),
+        beforeConnect,
         debug: () => {},
         reconnectDelay: 5000,
         heartbeatIncoming: 4000,

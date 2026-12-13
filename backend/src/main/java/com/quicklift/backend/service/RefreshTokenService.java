@@ -41,12 +41,12 @@ public class RefreshTokenService {
         return new IssuedRefreshToken(rawToken, refreshToken.getExpiresAt());
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = BadCredentialsException.class)
     public User rotate(String rawToken) {
         RefreshToken token = refreshTokenRepository.findByTokenHash(hash(rawToken))
             .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
 
-        if (token.getRevokedAt() != null || token.getExpiresAt().isBefore(LocalDateTime.now())) {
+        if (!token.getUser().isEnabled() || token.getRevokedAt() != null || token.getExpiresAt().isBefore(LocalDateTime.now())) {
             if (token.getRevokedAt() != null) {
                 revokeAllActiveTokens(token.getUser());
             }

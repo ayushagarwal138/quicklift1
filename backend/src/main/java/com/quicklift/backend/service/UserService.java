@@ -28,10 +28,10 @@ public class UserService implements UserDetailsService {
         String normalizedUsername = normalize(user.getUsername());
         String normalizedEmail = normalize(user.getEmail());
         if (userRepository.existsByNormalizedUsername(normalizedUsername)) {
-            throw new RuntimeException("Username already exists");
+            throw new IllegalArgumentException("Username already exists");
         }
         if (userRepository.existsByNormalizedEmail(normalizedEmail)) {
-            throw new RuntimeException("Email already exists");
+            throw new IllegalArgumentException("Email already exists");
         }
         user.setUsername(user.getUsername().trim());
         user.setEmail(user.getEmail().trim());
@@ -92,7 +92,7 @@ public class UserService implements UserDetailsService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found with username or email: " + username));
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
-                user.getPassword(),
+                user.getPassword(), user.isEnabled(), true, true, true,
                 Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
         );
     }

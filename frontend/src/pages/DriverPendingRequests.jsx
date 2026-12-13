@@ -5,7 +5,7 @@ import DriverHeader from '../components/DriverHeader';
 import { MapPin, Navigation, Clock, IndianRupee, Car } from 'lucide-react';
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
-import { getAuthenticatedWsUrl, getStompConnectHeaders } from '../api/ws';
+import { getWsUrl, beforeConnect } from '../api/ws';
 import { useAuth } from '../context/AuthContext';
 
 const DriverPendingRequests = () => {
@@ -34,8 +34,8 @@ const DriverPendingRequests = () => {
     useEffect(() => {
         if (!user || user.role !== 'DRIVER' || !user.driverId) return;
         const client = new Client({
-            webSocketFactory: () => new SockJS(getAuthenticatedWsUrl()),
-            connectHeaders: getStompConnectHeaders(),
+            webSocketFactory: () => new SockJS(getWsUrl()),
+            beforeConnect,
             reconnectDelay: 5000,
         });
         client.onConnect = () => {

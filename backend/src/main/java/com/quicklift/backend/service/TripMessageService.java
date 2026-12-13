@@ -29,8 +29,8 @@ public class TripMessageService {
 
     @Transactional
     public TripMessage create(Long tripId, String message, User actor) {
-        if (message == null || message.isBlank()) {
-            throw new IllegalArgumentException("Message cannot be empty");
+        if (message == null || message.isBlank() || message.length() > 2000) {
+            throw new IllegalArgumentException("Message must contain 1 to 2000 characters");
         }
         Trip trip = tripRepository.findById(tripId)
             .orElseThrow(() -> new IllegalArgumentException("Trip not found"));

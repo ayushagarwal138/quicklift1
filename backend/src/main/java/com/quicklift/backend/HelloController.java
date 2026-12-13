@@ -1,6 +1,5 @@
 package com.quicklift.backend;
 
-import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -8,8 +7,8 @@ import org.springframework.web.bind.annotation.RestController;
 public class HelloController {
 
     @GetMapping("/")
-    public String greet(HttpServletRequest request){
+    public String greet(){
 
-        return "Hello Ride Share "+ request.getSession().getId();
+        return "QuickLift API";
     }
 }

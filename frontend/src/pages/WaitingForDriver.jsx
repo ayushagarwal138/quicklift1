@@ -2,7 +2,7 @@ import React, { useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import SockJS from 'sockjs-client';
 import { Client } from '@stomp/stompjs';
-import { getAuthenticatedWsUrl, getStompConnectHeaders } from '../api/ws';
+import { getWsUrl, beforeConnect } from '../api/ws';
 import { Car } from 'lucide-react';
 
 const WaitingForDriver = () => {
@@ -12,8 +12,8 @@ const WaitingForDriver = () => {
   useEffect(() => {
     const client = new Client({
       brokerURL: undefined,
-      webSocketFactory: () => new SockJS(getAuthenticatedWsUrl()),
-      connectHeaders: getStompConnectHeaders(),
+      webSocketFactory: () => new SockJS(getWsUrl()),
+      beforeConnect,
       onConnect: () => {
         client.subscribe(`/topic/trip/${tripId}/status`, (message) => {
           const trip = JSON.parse(message.body);
