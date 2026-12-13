@@ -115,6 +115,9 @@ export const AuthProvider = ({ children }) => {
     register,
     logout,
     loading,
+    updateProfile: ({ firstName, lastName, phoneNumber }) => {
+      setUser(current => current ? { ...current, firstName, lastName, phoneNumber } : null);
+    },
     isAuthenticated: !!user,
   };
 

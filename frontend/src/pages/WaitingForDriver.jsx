@@ -43,7 +43,7 @@ const WaitingForDriver = () => {
           Finding your driver...
         </h1>
         <p className="text-surface-500 dark:text-surface-400 mb-6">
-          Your ride request has been sent. We're connecting you with a nearby driver.
+          Your ride request has been sent. Waiting for the selected driver to respond.
         </p>
         <div className="flex items-center justify-center gap-1.5">
           <div className="w-2 h-2 bg-brand-500 rounded-full animate-bounce" style={{ animationDelay: '0ms' }} />

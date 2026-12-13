@@ -45,17 +45,23 @@ public class UserController {
         }
     }
 
+    public record ProfileUpdate(
+        @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 50) String firstName,
+        @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max = 50) String lastName,
+        @jakarta.validation.constraints.Size(max = 20) String phoneNumber
+    ) {}
+
     @PutMapping({"/profile", "/me"})
-    public ResponseEntity<?> updateProfile(@RequestBody User userDetails) {
+    public ResponseEntity<?> updateProfile(@jakarta.validation.Valid @RequestBody ProfileUpdate userDetails) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         String username = authentication.getName();
         
         Optional<User> currentUser = userService.findByUsername(username);
         if (currentUser.isPresent()) {
             User user = currentUser.get();
-            user.setFirstName(userDetails.getFirstName());
-            user.setLastName(userDetails.getLastName());
-            user.setPhoneNumber(userDetails.getPhoneNumber());
+            user.setFirstName(userDetails.firstName());
+            user.setLastName(userDetails.lastName());
+            user.setPhoneNumber(userDetails.phoneNumber());
             
             User updatedUser = userService.updateUser(user);
             return ResponseEntity.ok(UserResponse.from(updatedUser));
