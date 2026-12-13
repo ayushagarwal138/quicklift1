@@ -41,8 +41,6 @@ public class CityController {
 
     @GetMapping("/popular")
     public ResponseEntity<List<City>> getPopularCities() {
-        // Return major metro cities
-        List<City> cities = cityService.searchCities("Mumbai Delhi Bangalore Chennai Hyderabad Kolkata Pune Ahmedabad");
-        return ResponseEntity.ok(cities.subList(0, Math.min(10, cities.size())));
+        return ResponseEntity.ok(cityService.popularCities());
     }
-} 
+}

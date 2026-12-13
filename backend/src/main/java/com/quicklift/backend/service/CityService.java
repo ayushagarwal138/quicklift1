@@ -5,7 +5,6 @@ import com.quicklift.backend.repository.CityRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
-import jakarta.annotation.PostConstruct;
 import java.math.BigDecimal;
 import java.util.List;
 
@@ -15,14 +14,16 @@ public class CityService {
     @Autowired
     private CityRepository cityRepository;
 
+    @org.springframework.transaction.annotation.Transactional
     public void initializeCities() {
-        try {
-            if (cityRepository.count() == 0) {
-                loadIndianCities();
-            }
-        } catch (Exception e) {
-            System.err.println("[CityService] Skipping city initialization: " + e.getMessage());
+        if (cityRepository.count() == 0) {
+            loadIndianCities();
         }
+    }
+
+    public List<City> popularCities() {
+        return cityRepository.findByNameInOrderByName(List.of(
+            "Mumbai", "Delhi", "Bangalore", "Chennai", "Hyderabad", "Kolkata", "Pune", "Ahmedabad"));
     }
 
     public List<City> searchCities(String query) {
